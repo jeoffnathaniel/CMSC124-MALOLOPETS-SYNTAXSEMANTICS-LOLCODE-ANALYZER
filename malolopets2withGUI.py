@@ -7,6 +7,8 @@ import tkinter as tk
 from tkinter import ttk, filedialog
 
 
+# github checker push pull
+
 # loe nalagay ko na pala here ung mga nadagdag ko
 # pacheck nalang din if meron pa error (di pa rin me ganon ka sure especially sa pag catch ng mga errors huhu hirap)
 # pero nakakapag-print na rin siya, nakukuha values, sum of, diff of, etc.
