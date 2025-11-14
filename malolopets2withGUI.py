@@ -56,6 +56,7 @@ from tkinter import ttk, filedialog
 
 
 
+# ===================================================================== LEXER
 # Token Definitions
 tokens = [
     ("COMMENTSINGLE", r"BTW[^\n]*", None),
@@ -202,6 +203,10 @@ def tokenize(code):
 
     return tokenlist
 
+
+
+# ===================================================================== SYMBOL TABLE
+
 def addsymboltable(symboltable, name, value=None):
     
     # Check if the variable already exists
@@ -241,6 +246,9 @@ def getsymboltable(symboltable, name):
         
     return None
 
+
+
+# ===================================================================== PARSER
 
 def expression(tokens, i, symboltable):
    
@@ -566,6 +574,9 @@ def analyze(tokens):
     
 #     analyze(result)
 
+
+
+# ===================================================================== MAIN
 
 # GUI Stuff dito ko lang nilagay for now
 # Create Window

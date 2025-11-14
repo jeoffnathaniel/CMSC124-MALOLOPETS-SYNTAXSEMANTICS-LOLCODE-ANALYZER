@@ -1,0 +1,298 @@
+# ===================================================================== PARSER
+
+
+from symboltable import addsymboltable, updatesymboltable, getsymboltable
+
+
+def expression(tokens, i, symboltable):
+   
+    # I HAS A a ITZ 10
+    # I HAS A b ITZ 5
+    # I HAS A c ITZ SUM OF a AN b
+    # I HAS A d ITZ DIFF OF a AN b
+    # I HAS A j ITZ DIFF OF b AN a
+    # I HAS A e ITZ PRODUKT OF a AN b
+    # I HAS A f ITZ QUOSHUNT OF a AN b
+    # I HAS A g ITZ MOD OF a AN b
+    # I HAS A h ITZ BIGGR OF a AN b
+    # I HAS A i ITZ SMALLR OF a AN b
+
+    # once naka kita na ng i has a , next is itz, then check if may expression like sum of, diff of, etc
+
+    # once recognize, next automatic (checker pa rin dapat) is first operand, then +2 for the next operand
+
+    # always have ng mga checker 
+
+    token_dict = tokens[i]
+    desc = token_dict["type"]
+    value = token_dict["value"]
+
+    # assign values or variable declaration
+    if desc in ["Integer Literal", "Float Literal", "Boolean Value (True)", "Boolean Value (False)", "String Literal"]:
+        return value, i + 1
+    
+    # handles ung string delimiters
+    if desc == "String Delimiter":
+        # " 
+        # Jeoff
+        # "
+
+        if i + 1 < len(tokens) and tokens[i + 1]["type"] == "String Literal":
+            value = tokens[i + 1]["value"]
+            i += 2  # skip delimiter + literal
+            if i < len(tokens) and tokens[i]["type"] == "String Delimiter":
+                i += 1  # skip closing delimiter
+            return value, i
+        else:
+            raise Exception(f"Syntax Error: Expected string literal after '\"' at index {i}")
+
+    # variable
+    # Variable Declaration: I HAS A
+    # Variable Identifier: b
+    # Variable Assignment (following I HAS A): ITZ
+    # Integer Literal: 5
+    if desc == "Variable Identifier":
+        value = getsymboltable(symboltable, token_dict["value"])
+        return value, i + 1
+      
+      
+
+    # if operation
+    # Variable Declaration: I HAS A
+    # Variable Identifier: c
+    # Variable Assignment (following I HAS A): ITZ
+    # Arithmetic Operator: SUM OF
+    # Variable Identifier: a
+    # Multiple Parameter Separator: AN
+    # Variable Identifier: b
+
+    if value in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF",
+                   "BIGGR OF", "SMALLR OF"]:
+        op = value
+        i += 1  # punta ka na sa first variable identi
+
+        # I HAS A c ITZ SUM OF a AN b
+        # first-left operand
+        left, i = expression(tokens, i, symboltable)
+
+        # tapos kapag nasa an ka na, kunin mo na second right operand
+        if i < len(tokens) and tokens[i]["value"] == "AN":
+            i += 1
+        else:
+            raise Exception(f"Syntax Error: Missing 'AN' in operation {op}.") # kulang ng operand
+
+        # second-left operand
+        right, i = expression(tokens, i, symboltable)
+
+        # compute value 
+        try:
+            if op == "SUM OF":
+                value = float(left) + float(right)
+            elif op == "DIFF OF":
+                value = float(left) - float(right)
+            elif op == "PRODUKT OF":
+                value = float(left) * float(right)
+            elif op == "QUOSHUNT OF":
+                value = float(left) / float(right)
+            elif op == "MOD OF":
+                value = float(left) % float(right)
+            elif op == "BIGGR OF":
+                value = max(float(left), float(right))
+            elif op == "SMALLR OF":
+                value = min(float(left), float(right))
+        except Exception as e:
+            value = f"Error in operation {op}: {e}"
+
+        return value, i
+
+    else:
+        raise Exception(f"Unsupported expression starting with {value} at index {i}")
+
+
+
+def startend(tokens, errors):
+
+    # making sure na ung first and last input mo sa na read mo na token is ang end ay hai and kthxbye
+
+    if len(tokens) == 0:
+        errors.append("Empty file.")
+        return False
+    
+    if tokens[0]["value"] != "HAI":
+        errors.append("Syntax Error: Missing 'HAI' at start of program.")
+
+    if tokens[-1]["value"] != "KTHXBYE":
+        errors.append("Syntax Error: Missing 'KTHXBYE' at end of program.")
+
+    return True
+
+
+def variabledeclaration(tokens, i, symboltable, errors):
+    # Variable Declaration: I HAS A
+    # Variable Identifier: c
+    # Variable Assignment (following I HAS A): ITZ
+    # Arithmetic Operator: SUM OF
+    # Variable Identifier: a
+    # Multiple Parameter Separator: AN
+    # Variable Identifier: b
+
+    # index ng i has a ang pinapasa
+    # add to get the variable name
+    # intialize wala laman value
+    # then from index ng i has a, ang mangyayari is deretso na sa itz (if merong initialization)
+    variablename = tokens[i + 1]["value"] 
+    value = None # initialize as wala munang laman
+    i += 2 
+
+    if i < len(tokens) and tokens[i]["value"] == "ITZ":
+        # if itz
+        # add ka ng index, tapos doon mo malalamans a expression if nag initialize ba ng variable, nag oepration, etc ba
+        i += 1 
+        value, i = expression(tokens, i, symboltable)
+
+    try:
+        # if it works, add sa symbol table
+        addsymboltable(symboltable, variablename, value)
+
+    except Exception as e:
+        # if no, add error sa list mo
+        errors.append(str(e))
+
+    return i
+
+
+def assignment(tokens, i, symboltable, errors):
+
+    # current index is the variable name
+
+    variablename = tokens[i]["value"]
+    i += 2 # since may r na checker na doon, sure na meron dito, contains the value
+
+    value, i = expression(tokens, i, symboltable) #check sa expression ano ang gagawing process, value lang ba o may operation
+    try:
+        # if works, append
+        updatesymboltable(symboltable, variablename, value)
+    except Exception as e:
+        # if no, append sa error list
+        errors.append(str(e))
+    return i
+
+
+def visible(tokens, i, symboltable, errors, outputs):
+
+    # pass mo ung index ng "VISIBILE"
+
+    i += 1 # value ng pprint mo
+    if i < len(tokens):
+        # to make sure na may existing pa na kasunod
+        # print then add sa output list to print later on
+        value, i = expression(tokens, i, symboltable)
+        outputs.append(value)
+    else:
+        errors.append("Syntax Error: Missing expression after VISIBLE.")
+
+    return i
+
+
+# def loop(tokens, i, symboltable, errors, outputs):
+
+
+    # I HAS A temp ITZ 2
+    # BTW prints 2 to 9 using TIL
+
+    # start ng loop
+    # IM IN YR print10 UPPIN YR temp TIL BOTH SAEM temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
+
+
+    # BTW at this point, temp’s value is 10, so we must reassign its initial value
+    # temp R 2
+
+    # BTW prints 2 to 9 but using WILE
+    # IM IN YR print10 UPPIN YR temp WILE DIFFRINT temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
+
+
+    # start = tokens[i] # i am in yr
+    # i += 1 # print10
+    
+
+    # # kapag wala na kasunod, dito nalang iccheck
+    # if i >= len(tokens):
+    #     errors.append("Syntax Error: Missing lop label after IM IN YR.")
+    #     return i
+
+    # if tokens[i]["type"] != "Variable Identifier": # dapat variable identifier ung kasunod
+    #     errors.append(f"Syntax Error: Expected loop label at line {tokens[i]['line']}.")
+    #     return i
+
+    
+    # label = tokens[i]["value"]
+    # i += 1  # uppin or nerfin
+
+    # if i >= len(tokens) or (tokens[i]["value"] != "UPPIN" and tokens[i]["value"] != "NERFIN"):
+    #     errors.append(f"Syntax Error: Expected UPPIN or NERFIN at line {tokens[i-1]['line']}.")
+    #     return i
+
+    # instruction = tokens[i]["value"]
+    # i += 1  # dapat may yr
+
+    # # checker for yr
+    # if i >= len(tokens) or tokens[i]["value"] != "YR":
+    #     errors.append(f"Syntax Error: Expected YR after {instruction} at line {tokens[i-1]['line']}.")
+    #     return i
+
+    # i += 1  # move to loop variable
+    # if i >= len(tokens):
+    #     errors.append(f"Syntax Error: Missing loop variable at line {tokens[i-1]['line']}.")
+    #     return i
+
+    # loop_var = tokens[i]["value"]  # this is the variable we will increment/decrement
+    # i += 1
+
+
+
+
+
+def analyze(tokens):
+    symboltable = {}
+    errors = []
+    outputs = []
+
+    if not startend(tokens, errors):
+        return
+
+
+    i = 0
+    while i < len(tokens):
+        # loop ka sa lahat ng tokens mo
+        token_dict = tokens[i]
+        desc = token_dict["type"]
+        value = token_dict["value"]
+
+        if value == "I HAS A": 
+            # if merong variable declaration
+            # # I HAS A c ITZ SUM OF a AN b
+
+            i = variabledeclaration(tokens, i, symboltable, errors)
+            continue
+
+        if desc == "Variable Identifier" and i + 1 < len(tokens) and tokens[i + 1]["value"] == "R":
+            # age R 21
+            # kapag variable identifier current index description, and kasunod is R 
+            # pass mo ung current index which contains variable identifier then sa assignment process value
+
+            i = assignment(tokens, i, symboltable, errors)
+            continue
+
+        if value == "VISIBLE":
+            # VISIBLE c
+            # if visibile ang current index token mo, proceed with the visibile
+            i = visible(tokens, i, symboltable, errors, outputs)
+            continue
+        
+        i += 1 
+    
+    return symboltable, outputs, errors

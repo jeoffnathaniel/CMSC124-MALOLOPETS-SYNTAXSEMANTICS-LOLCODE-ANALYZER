@@ -1,0 +1,138 @@
+# ===================================================================== MAIN
+import tkinter as tk
+from tkinter import ttk, filedialog
+from lexer import tokenize
+from parser import analyze
+
+
+
+
+# GUI Stuff dito ko lang nilagay for now
+# Create Window
+window = tk.Tk()
+window.title("MALOLOPETS Interpreter")
+window.geometry("1100x700")
+window.configure(bg="#2d4831")
+
+# Window
+window.rowconfigure(1, weight=3)  # Top panels row
+window.rowconfigure(3, weight=2)  # Console row
+window.columnconfigure(0, weight=1)  # Single column
+
+# Top Panels (Text, Lexeme, Symbol Windows)
+top_panels = ttk.Frame(window)
+top_panels.grid(row=1, column=0, sticky="nsew")
+top_panels.columnconfigure(0, weight=1)  # Text Editor
+top_panels.columnconfigure(1, weight=1)  # Lexeme table
+top_panels.columnconfigure(2, weight=1)  # Symbol table
+top_panels.rowconfigure(0, weight=1)
+
+# This function opens file (ilalagay ko muna mga functions dito sa gui)
+def open_file():
+    file_path = filedialog.askopenfilename(
+        filetypes=[("LOL Files", "*.lol")]
+    )
+    
+    if file_path:
+        try:
+            with open(file_path, "r") as f:
+                content = f.read()
+            
+            # Replace all text in the editor
+            code_text.delete("1.0", tk.END)
+            code_text.insert(tk.END, content)
+        except:
+            pass
+
+# File Explorer
+top_frame = ttk.Frame(window, padding=3)
+top_frame.grid(row=0, column=0, sticky="ew")
+file_label = ttk.Button(top_frame, text="Open File", command=open_file)
+file_label.pack(side="left", padx=5)
+
+# Text Editor
+editor_frame = ttk.Frame(top_panels, padding=5)
+editor_frame.grid(row=0, column=0, sticky="nsew", padx=2, pady=2)
+editor_frame.rowconfigure(0, weight=1)
+editor_frame.columnconfigure(0, weight=1)
+code_text = tk.Text(editor_frame, wrap="word", font=("Consolas", 11))
+code_text.grid(row=0, column=0, sticky="nsew")
+
+# Create table function
+def create_section(parent, title, columns):
+    frame = ttk.Frame(parent, padding=5)
+    label = ttk.Label(frame, text=title)
+    label.pack(anchor="n")
+    table = ttk.Treeview(frame, columns=columns, show="headings")
+    for col in columns:
+        table.heading(col, text=col)
+        table.column(col, width=150)
+    table.pack(fill="both", expand=True)
+
+    return frame, table
+
+# Lexeme Table
+lexeme_frame, lexeme_table = create_section(
+    top_panels, "Lexemes", ("Lexeme", "Classification")
+)
+lexeme_frame.grid(row=0, column=1, sticky="nsew", padx=2, pady=2)
+lexeme_frame.rowconfigure(0, weight=1)
+lexeme_frame.columnconfigure(0, weight=1)
+
+# Symbol Table
+symbol_frame, symbol_table = create_section(
+    top_panels, "Symbol Table", ("Identifier", "Value")
+)
+symbol_frame.grid(row=0, column=2, sticky="nsew", padx=2, pady=2)
+symbol_frame.rowconfigure(0, weight=1)
+symbol_frame.columnconfigure(0, weight=1)
+
+# Function for executing the code 
+def execute_code():
+    # Clear console and tables
+    output_text.delete("1.0", tk.END)
+    lexeme_table.delete(*lexeme_table.get_children())
+    symbol_table.delete(*symbol_table.get_children())
+    
+    # Get the code in the editor
+    code = code_text.get("1.0", tk.END).strip()
+
+    # Lexical Analyzer
+    tokens_list = tokenize(code)
+
+    # Fill lexeme table
+    for token in tokens_list:
+        lexeme_table.insert("", tk.END, values=(token["value"], token["type"]))
+
+    # Syntax Analyzer
+    symboltable, outputs, errors = analyze(tokens_list)
+
+    # Fill Symbol Table
+    for var, val in symboltable.items():
+        symbol_table.insert("", tk.END, values=(var, val))
+
+    # Display outputs in the console
+    for out in outputs:
+        output_text.insert(tk.END, str(out) + "\n")
+    
+    # If there are errors
+    if errors:
+        output_text.insert(tk.END, "\nErrors:\n")
+        for e in errors:
+            output_text.insert(tk.END, str(e) + "\n")
+
+# Execute Button
+execute_button = ttk.Button(window, text="EXECUTE", command=execute_code)
+execute_button.grid(row=2, column=0, sticky="ew", padx=5, pady=5)
+
+# Console
+output_frame = ttk.Frame(window, padding=5)
+output_frame.grid(row=3, column=0, sticky="nsew", padx=5, pady=5)
+output_frame.rowconfigure(0, weight=1)
+output_frame.columnconfigure(0, weight=1)
+
+output_text = tk.Text(output_frame, wrap="word", font=("Consolas", 11))
+output_text.grid(row=0, column=0, sticky="nsew")
+
+# Run GUI
+window.mainloop()
