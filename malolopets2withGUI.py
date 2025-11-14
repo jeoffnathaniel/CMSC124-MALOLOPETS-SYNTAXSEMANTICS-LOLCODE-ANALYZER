@@ -432,7 +432,7 @@ def visible(tokens, i, symboltable, errors, outputs):
     return i
 
 
-def loop(tokens, i, symboltable, errors, outputs):
+# def loop(tokens, i, symboltable, errors, outputs):
 
 
     # I HAS A temp ITZ 2
@@ -453,25 +453,42 @@ def loop(tokens, i, symboltable, errors, outputs):
     # IM OUTTA YR print10
 
 
-    start = tokens[i] # i am in yr
-    i += 1 # print10
+    # start = tokens[i] # i am in yr
+    # i += 1 # print10
+    
 
-    if tokens[i]["type"] == "Variable Identifier":
-        label = tokens[i]["value"]
+    # # kapag wala na kasunod, dito nalang iccheck
+    # if i >= len(tokens):
+    #     errors.append("Syntax Error: Missing lop label after IM IN YR.")
+    #     return i
 
-        if tokens[i+1]["value"] == "UPPIN" or tokens[i+1]["value"] == "NERFIN":
-            i += 1 # UPPIN 
-            instruction = tokens[i]["value"]
+    # if tokens[i]["type"] != "Variable Identifier": # dapat variable identifier ung kasunod
+    #     errors.append(f"Syntax Error: Expected loop label at line {tokens[i]['line']}.")
+    #     return i
 
-            i += 1 # YR
+    
+    # label = tokens[i]["value"]
+    # i += 1  # uppin or nerfin
 
-            if tokens[i]["value"] != "YR":
-                errors.append(f"Syntax Error: Expected YR after loop operation at line {tokens[i]['line']}")
-                return i
-            
-            i += 1
+    # if i >= len(tokens) or (tokens[i]["value"] != "UPPIN" and tokens[i]["value"] != "NERFIN"):
+    #     errors.append(f"Syntax Error: Expected UPPIN or NERFIN at line {tokens[i-1]['line']}.")
+    #     return i
 
-            
+    # instruction = tokens[i]["value"]
+    # i += 1  # dapat may yr
+
+    # # checker for yr
+    # if i >= len(tokens) or tokens[i]["value"] != "YR":
+    #     errors.append(f"Syntax Error: Expected YR after {instruction} at line {tokens[i-1]['line']}.")
+    #     return i
+
+    # i += 1  # move to loop variable
+    # if i >= len(tokens):
+    #     errors.append(f"Syntax Error: Missing loop variable at line {tokens[i-1]['line']}.")
+    #     return i
+
+    # loop_var = tokens[i]["value"]  # this is the variable we will increment/decrement
+    # i += 1
 
 
 
