@@ -432,6 +432,54 @@ def visible(tokens, i, symboltable, errors, outputs):
     return i
 
 
+def loop(tokens, i, symboltable, errors, outputs):
+
+
+    # I HAS A temp ITZ 2
+    # BTW prints 2 to 9 using TIL
+
+    # start ng loop
+    # IM IN YR print10 UPPIN YR temp TIL BOTH SAEM temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
+
+
+    # BTW at this point, temp’s value is 10, so we must reassign its initial value
+    # temp R 2
+
+    # BTW prints 2 to 9 but using WILE
+    # IM IN YR print10 UPPIN YR temp WILE DIFFRINT temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
+
+
+    start = tokens[i] # i am in yr
+    i += 1 # print10
+
+    if tokens[i]["type"] == "Variable Identifier":
+        label = tokens[i]["value"]
+
+        if tokens[i+1]["value"] == "UPPIN" or tokens[i+1]["value"] == "NERFIN":
+            i += 1 # UPPIN 
+            instruction = tokens[i]["value"]
+
+            i += 1 # YR
+
+            if tokens[i]["value"] != "YR":
+                errors.append(f"Syntax Error: Expected YR after loop operation at line {tokens[i]['line']}")
+                return i
+            
+            i += 1
+
+            
+
+
+
+
+
+
+
+
 
 def analyze(tokens):
     symboltable = {}
