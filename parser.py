@@ -195,136 +195,162 @@ def visible(tokens, i, symboltable, errors, outputs):
 
 
 # # things to consider in loop: infinite, inv (???), function loop(???)
-# def loop(tokens, i, symboltable, errors, outputs):
+def loop(tokens, i, symboltable, errors, outputs):
 
 
-#     # I HAS A temp ITZ 2
-#     # BTW prints 2 to 9 using TIL
+    # I HAS A temp ITZ 2
+    # BTW prints 2 to 9 using TIL
 
-#     # start ng loop
-#     # IM IN YR print10 UPPIN YR temp TIL BOTH SAEM temp AN 10
-#     # VISIBLE temp
-#     # IM OUTTA YR print10
-
-
-#     # BTW at this point, temp’s value is 10, so we must reassign its initial value
-#     # temp R 2
-
-#     # BTW prints 2 to 9 but using WILE
-#     # IM IN YR print10 UPPIN YR temp WILE DIFFRINT temp AN 10
-#     # VISIBLE temp
-#     # IM OUTTA YR print10
+    # start ng loop
+    # IM IN YR print10 UPPIN YR temp TIL BOTH SAEM temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
 
 
-#     start = tokens[i] # i am in yr
-#     i += 1 # print10
+    # BTW at this point, temp’s value is 10, so we must reassign its initial value
+    # temp R 2
+
+    # BTW prints 2 to 9 but using WILE
+    # IM IN YR print10 UPPIN YR temp WILE DIFFRINT temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
+
+
+
+    start = tokens[i] # i am in yr
+    i += 1 # print10
     
 
-#     # kapag wala na kasunod, dito nalang iccheck
-#     if i >= len(tokens):
-#         errors.append("Syntax Error: Missing lop label after IM IN YR.")
-#         return i
+    # kapag wala na kasunod, dito nalang iccheck
+    if i >= len(tokens):
+        errors.append("Syntax Error: Missing lop label after IM IN YR.")
+        return i
 
-#     if tokens[i]["type"] != "Variable Identifier": # dapat variable identifier ung kasunod
-#         errors.append(f"Syntax Error: Expected loop label at line {tokens[i]['line']}.")
-#         return i
+    if tokens[i]["type"] != "Variable Identifier": # dapat variable identifier ung kasunod
+        errors.append(f"Syntax Error: Expected loop label at line {tokens[i]['line']}.")
+        return i
 
     
-#     label = tokens[i]["value"]
-#     i += 1  # uppin or nerfin
-
-#     if i >= len(tokens) or (tokens[i]["value"] != "UPPIN" and tokens[i]["value"] != "NERFIN"):
-#         errors.append(f"Syntax Error: Expected UPPIN or NERFIN at line {tokens[i-1]['line']}.")
-#         return i
-
-#     instruction = tokens[i]["value"]
-#     i += 1  # dapat may yr
-
-#     # checker for yr
-#     if i >= len(tokens) or tokens[i]["value"] != "YR":
-#         errors.append(f"Syntax Error: Expected YR after {instruction} at line {tokens[i-1]['line']}.")
-#         return i
-
-#     i += 1  # move to loop variable TEMP
-
-#     if i >= len(tokens):
-#         errors.append(f"Syntax Error: Missing loop variable at line {tokens[i-1]['line']}.")
-#         return i
-
-#     loop_var = tokens[i]["value"]  # this is the variable we will increment/decrement
-#     i += 1 # TIL WILE
+    label = tokens[i]["value"] # print10
 
 
-#     # IM IN YR print10 UPPIN YR temp WILE DIFFRINT temp AN 10
-#     # VISIBLE temp
-#     # IM OUTTA YR print10
+    i += 1  # uppin or nerfin
 
-#     # expected na here dapat TIL WILE
+    if i >= len(tokens) or (tokens[i]["value"] != "UPPIN" and tokens[i]["value"] != "NERFIN"):
+        errors.append(f"Syntax Error: Expected UPPIN or NERFIN at line {tokens[i-1]['line']}.")
+        return i
 
-#     if i >= len(tokens) or (tokens[i]["value"] != "TIL" and tokens[i]["value"] != "WILE"):
-#         errors.append(f"Syntax Error: Expected TIL or WILE at line {tokens[i-1]['line']}.")
-#         return i
+    uppinnerfin = tokens[i]["value"] 
+    # uppin increment
+    # nerfin decrement
 
-#     conditiontype = tokens[i]["value"] # wile or til
+    i += 1  # dapat may yr
 
-#     i += 1 # ang laman na is : DIFFRNT OR SAME
+    # checker for yr
+    if i >= len(tokens) or tokens[i]["value"] != "YR":
+        errors.append(f"Syntax Error: Expected YR after {uppinnerfin} at line {tokens[i-1]['line']}.")
+        return i
 
-#     if i >= len(tokens) or (tokens[i]["value"] != "BOTH SAEM" and tokens[i]["value"] != "DIFFRINT"):
-#         errors.append(f"Syntax Error: Expected BOTH SAEM or DIFFRINT at line {tokens[i-1]['line']}.")
-#         return i
+    i += 1  # move to loop variable TEMP
+
+    if i >= len(tokens):
+        errors.append(f"Syntax Error: Missing loop variable at line {tokens[i-1]['line']}.")
+        return i
+
+    incdecvar = tokens[i]["value"]  # this is the variable we will increment/decrement
+    i += 1 # TIL WILE
+
+
+    # IM IN YR print10 UPPIN YR temp WILE DIFFRINT temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
+
+    # expected na here dapat TIL WILE
+
+
+    if i >= len(tokens) or (tokens[i]["value"] != "TIL" and tokens[i]["value"] != "WILE"):
+        errors.append(f"Syntax Error: Expected TIL or WILE at line {tokens[i-1]['line']}.")
+        return i
+
+    wiletile = tokens[i]["value"] # wile or til
+
+    # The TIL <expression> clause will repeat the loop as long as <expression> is FAIL.
+    # The WILE <expression> clause will repeat the loop as long as <expression> returns WIN.
+
+
+    i += 1 # ang laman na is : DIFFRNT OR SAME
+
+    if i >= len(tokens) or (tokens[i]["value"] != "BOTH SAEM" and tokens[i]["value"] != "DIFFRINT"):
+        errors.append(f"Syntax Error: Expected BOTH SAEM or DIFFRINT at line {tokens[i-1]['line']}.")
+        return i
     
-#     comparetype = tokens[i]["value"]
+    diffsaem = tokens[i]["value"]
 
 
-#     # temp AN 10
-#     # VISIBLE temp
-#     # IM OUTTA YR print10
+    # temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
 
-#     i += 1
+    i += 1 # temp ulit
 
-#     condition = tokens[i]
-#     if condition["type"] != "Variable Identifier":
-#         errors.append(f"Syntax Error: Expected loop variable at line {condition['line']}.")
-#         return i
+    conditionvariable = tokens[i]
 
-#     conditionvalue = condition["value"]  # string name of loop variable
-#     i += 1
+    if conditionvariable["type"] != "Variable Identifier":
+        errors.append(f"Syntax Error: Expected loop variable at line {conditionvariable['line']}.")
+        return i
 
+    conditionvariablevalue = conditionvariable["value"]  # string name of loop variable
+    i += 1 # expected an here
+    # AN NA DAPAT SICNCE NAG I += 1 NA
 
-#     # AN NA DAPAT SICNCE NAG I += 1 NA
-
-#     if i >= len(tokens) or tokens[i]["value"] != "AN":
-#         errors.append(f"Syntax Error: Expected 'AN' at line {tokens[i]['line']}.")
-#         return i
+    if i >= len(tokens) or tokens[i]["value"] != "AN":
+        errors.append(f"Syntax Error: Expected 'AN' at line {tokens[i]['line']}.")
+        return i
     
 
-#     i += 1  # variable laman na kapag both saem or diffrint na 
+    i += 1  # variable laman na kapag both saem or diffrint na 
 
-#     # comparevalue = tokens[i]["value"]
-#     # comparetype = tokens[i]["type"]
+    # comparevalue = tokens[i]["value"]
+    # comparetype = tokens[i]["type"]
 
-#     # if comparevalue
+    # if comparevalue
 
-#     compare = tokens[i]
-#     comparetype = compare["type"]
-#     comparevalue = compare["value"]
 
-#     if comparetype == "Integer Literal" or comparetype == "Float Literal":
-#         comparevalue = float(comparevalue)
+    # pinalitan ko ng name kasi parehas siya pala ng naming sa comapretype sa taas na diffrnt and bothsaem
 
-#     elif comparetype == "Variable Identifier" and comparevalue in symboltable:
-#         comparevalue = symboltable[comparevalue]
+    # temp AN 10
+    afterAn = tokens[i]
+    afterAntype = afterAn["type"]
+    afterAnvalue = afterAn["value"]
 
-#     else:
-#         errors.append(f"Syntax Error: Invalid loop end value at line {compare['line']}.")
-#         return i
+    if afterAntype == "Integer Literal" or afterAntype == "Float Literal":
+        afterAnvalue = float(afterAnvalue)
+
+    elif afterAntype == "Variable Identifier" and afterAnvalue in symboltable:
+        afterAnvalue = symboltable[afterAnvalue]
+
+    else:
+        errors.append(f"Syntax Error: Invalid loop end value at line {afterAn['line']}.")
+        return i
 
         
-#     i+= 1
+    i+= 1
     
-#     # VISIBLE temp
-#     # IM OUTTA YR print10
+    # VISIBLE temp
+    # IM OUTTA YR print10
 
+
+    # as of the moment variables
+
+    # start                   i am in yr
+    # label                   for loop label (print10)
+    # uppinnerfin            uppin/nerfin
+    #                         yr
+    # incdecvar            temp loop variable (iniincrement dinedecrement)
+    # wiletile               tilwile
+    # diffsaem             expr diffrnt or bothsaem
+    # conditionvariable       temp (kinocompare)
+    
 
 
     
