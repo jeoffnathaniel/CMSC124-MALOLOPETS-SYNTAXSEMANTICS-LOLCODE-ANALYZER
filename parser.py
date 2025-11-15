@@ -319,15 +319,18 @@ def loop(tokens, i, symboltable, errors, outputs):
     # pinalitan ko ng name kasi parehas siya pala ng naming sa comapretype sa taas na diffrnt and bothsaem
 
     # temp AN 10
+    compareliteral = None
+    comparevariable = None
+    
     afterAn = tokens[i]
     afterAntype = afterAn["type"]
     afterAnvalue = afterAn["value"]
 
     if afterAntype == "Integer Literal" or afterAntype == "Float Literal":
-        afterAnvalue = float(afterAnvalue)
+        compareliteral = float(afterAnvalue)
 
-    elif afterAntype == "Variable Identifier" and afterAnvalue in symboltable:
-        afterAnvalue = symboltable[afterAnvalue]
+    elif afterAntype == "Variable Identifier":
+        comparevariable = afterAnvalue
 
     else:
         errors.append(f"Syntax Error: Invalid loop end value at line {afterAn['line']}.")
@@ -351,6 +354,206 @@ def loop(tokens, i, symboltable, errors, outputs):
     # diffsaem             expr diffrnt or bothsaem
     # conditionvariable       temp (kinocompare)
     
+
+    # loob loop start na
+    # <print> | <assignment> | <input> | <conditional> |
+    # <switch_case> | <loop> | <declaration_block> |
+    # <function_def>
+
+    insidestart = i # unang instruction sa loob ng for loop
+
+    # IM IN YR print10 UPPIN YR temp WILE DIFFRINT temp AN 10
+    # VISIBLE temp
+    # IM OUTTA YR print10
+
+    insideend = None
+    for j in range(len(tokens)-1):
+        if tokens[j]["value"] == "IM OUTTA YR" and tokens [j+1]["value"] == label:
+            insideend = j # ito na ung index na kung saan matatapos ung im outta yr mo / for loop
+            break
+    
+    if insideend is None:
+        errors.append(f"Syntax Error: Missing 'IM OUTTA YR {label}' for loop starting at line  {tokens[insidestart]['line']}.")
+        return i
+
+    # nasa unang instructions or insidestart pa rin tayong index
+
+    # ngayon dapat ang goal is mi
+
+
+
+      # <print> | <assignment> | <input> | <conditional> |
+    # <switch_case> | <loop> | <declaration_block> |
+    # <function_def>
+
+
+    # start                   i am in yr
+    # label                   for loop label (print10)
+    # uppinnerfin            uppin/nerfin
+    #                         yr
+    # incdecvar            temp loop variable (iniincrement dinedecrement)
+    # wiletile               tilwile
+    # diffsaem             expr diffrnt or bothsaem
+    # conditionvariablevalue       temp (kinocompare)
+
+    while True:
+
+        found = False
+        for name in symboltable:
+            if name == conditionvariablevalue:
+                currentvalue = symboltable[name]
+                found = True
+
+        if not found:
+            errors.append(f"Error: Loop condition variable '{conditionvariablevalue}' not found.")
+            break
+
+
+        
+
+        # variabletemp = temp
+        # valuetmep = 10
+        # temp an 10
+
+        
+        if compareliteral is not None:
+            comparevalue = compareliteral
+
+        elif comparevariable is not None:
+            foundcompare = False
+
+            for name in symboltable:
+                if name == comparevariable:
+                    comparevalue = symboltable[name]
+                    foundcompare = True
+
+            if not foundcompare:
+                errors.append(f"Error: Loop compare variable '{comparevariable}' not found.")
+                break
+
+        else:
+            errors.append("Error: Invalid loop compare configuration.")
+            break
+
+
+        correct = False
+        if diffsaem == "BOTH SAEM":
+            if (currentvalue == comparevalue):
+                correct = True
+        
+        else:
+            # diffrint
+            if (currentvalue != comparevalue):
+                correct = True
+
+        
+        if wiletile == "TIL":
+            # kapag til gawin hanggat mali
+            # kapag wile gawin hangagt tama
+            doit = not correct
+        else:
+            doit = correct
+
+        if not doit:
+            break
+
+
+        # insidestart
+        # insideend
+        indexforstart = insidestart # ito ung index mo na gagalawin and papangcheck ano ang gagawin na instructions
+
+        indexforstart = insidestart
+        while indexforstart < insideend:
+            currenttype = tokens[indexforstart]["type"]
+            currentvalue = tokens[indexforstart]["value"]
+
+
+
+      # <print> | <assignment> | <input> | <conditional> |
+    # <switch_case> | <loop> |  |
+    # <function_def>
+
+    
+            if currentvalue == "I HAS A":
+                indexforstart = variabledeclaration(tokens,indexforstart, symboltable, errors)
+                continue
+
+
+                
+      # <print> | | <input> | <conditional> |
+    # <switch_case> | <loop> |  |
+    # <function_def>
+
+
+            if currenttype == "Variable Identifier":
+                if tokens[indexforstart+1]["value"] == "R":
+                # dapat meron talaga
+                    indexforstart = assignment(tokens, indexforstart,symboltable, errors )
+                    continue
+            
+
+
+                
+      # | | <input> | <conditional> |
+    # <switch_case> | <loop> |  |
+    # <function_def>
+
+            if currentvalue == "VISIBLE":
+                indexforstart = visible(tokens, indexforstart, symboltable, errors, outputs)
+                continue
+
+
+            indexforstart = indexforstart + 1
+
+                
+      # | | <input> | <conditional> |
+    # <switch_case> | <loop> |  |
+    # <function_def>
+        # list ng mga wala pa
+
+    # incdecvar
+
+        found = False
+        for name in symboltable:
+            if name == incdecvar:
+                currentvalue = symboltable[name]
+                found = True
+
+        if not found:
+            errors.append(f"Error: Loop variable '{incdecvar}' not found.")
+            break
+
+
+
+        # need na dapat number, pag hindi error
+        try:
+            iterationnum = float(currentvalue)
+        except:
+            errors.append(f"Error: Loop variable '{incdecvar}' is not numeric.")
+            break
+
+        if uppinnerfin == "UPPIN":
+            iterationnum = iterationnum + 1
+        else:
+            iterationnum = iterationnum - 1
+
+
+        try:
+            updatesymboltable(symboltable, incdecvar, iterationnum)
+        except Exception as e:
+            errors.append(str(e))
+            break
+
+
+
+
+        # tapos na inside statement here na gawa na
+
+     # IM OUTTA YR temp10
+
+    i = insideend + 1 + 1
+
+    return i
 
 
     
@@ -394,6 +597,10 @@ def analyze(tokens):
             i = visible(tokens, i, symboltable, errors, outputs)
             continue
         
+        if value == "IM IN YR":
+            i = loop(tokens, i, symboltable, errors, outputs)
+            continue
+
         i += 1 
     
     return symboltable, outputs, errors

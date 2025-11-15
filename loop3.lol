@@ -1,0 +1,9 @@
+HAI
+
+I HAS A x ITZ 10
+
+IM IN YR countdown NERFIN YR x TIL BOTH SAEM x AN 0
+    VISIBLE x
+IM OUTTA YR countdown
+
+KTHXBYE
