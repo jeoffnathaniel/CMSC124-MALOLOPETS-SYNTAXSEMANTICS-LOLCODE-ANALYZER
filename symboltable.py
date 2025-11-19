@@ -1,6 +1,6 @@
 # ===================================================================== SYMBOL TABLE
 
-def addsymboltable(symboltable, name, value=None):
+def addsymboltable(symboltable, name, value):
     
     # Check if the variable already exists
     exists = False

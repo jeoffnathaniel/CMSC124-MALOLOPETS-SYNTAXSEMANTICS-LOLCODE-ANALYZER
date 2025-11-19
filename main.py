@@ -1,10 +1,49 @@
 # ===================================================================== MAIN
 import tkinter as tk
-from tkinter import ttk, filedialog
+from tkinter import ttk, filedialog, simpledialog
 from lexer import tokenize
 from parser import analyze
 
+def input_window(varname):
+    # Create a custom top-level dialog window
+    dialog = tk.Toplevel(window)
+    dialog.title("Enter Input")
+    dialog.geometry("300x150")
+    dialog.configure(bg="#2d4831")
 
+    # Always on top
+    dialog.attributes("-topmost", True)
+
+    # Prevent clicking outside
+    dialog.grab_set()
+
+    # Center the window on top of the main window
+    dialog_x = window.winfo_rootx() + window.winfo_width()//2 - 150
+    dialog_y = window.winfo_rooty() + window.winfo_height()//2 - 75
+    dialog.geometry(f"+{dialog_x}+{dialog_y}")
+
+    label = tk.Label(dialog, text=f"Enter value for {varname}:", bg="#2d4831", fg="white")
+    label.pack(pady=10)
+
+    entry = tk.Entry(dialog)
+    entry.pack(pady=5)
+    entry.focus()  # put typing cursor automatically
+
+    user_value = {"result": None}
+
+    def submit():
+        user_value["result"] = entry.get()
+        dialog.destroy()
+
+    button = tk.Button(dialog, text="Submit", command=submit)
+    button.pack(pady=5)
+
+    dialog.wait_window()  # wait until user closes
+
+    return user_value["result"]
+
+def output_window(text):
+    output_text.insert(tk.END, str(text) + "\n")
 
 
 # GUI Stuff dito ko lang nilagay for now
@@ -104,22 +143,12 @@ def execute_code():
     for token in tokens_list:
         lexeme_table.insert("", tk.END, values=(token["value"], token["type"]))
 
-    # Syntax Analyzer
-    symboltable, outputs, errors = analyze(tokens_list)
+    # Syntax/Semantic Analyzer
+    symboltable = analyze(tokens_list, input_window, output_window)
 
     # Fill Symbol Table
     for var, val in symboltable.items():
         symbol_table.insert("", tk.END, values=(var, val))
-
-    # Display outputs in the console
-    for out in outputs:
-        output_text.insert(tk.END, str(out) + "\n")
-    
-    # If there are errors
-    if errors:
-        output_text.insert(tk.END, "\nErrors:\n")
-        for e in errors:
-            output_text.insert(tk.END, str(e) + "\n")
 
 # Execute Button
 execute_button = ttk.Button(window, text="EXECUTE", command=execute_code)
