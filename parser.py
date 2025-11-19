@@ -27,6 +27,13 @@ def expression(tokens, i, symboltable):
     desc = currenttoken["type"]
     value = currenttoken["value"]
 
+
+    if value in ["TROOF", "NUMBR", "NUMBAR", "YARN", "NOOB"]:
+        try:
+            return value, i + 1
+        except Exception as e:
+            raise Exception(f"Cannot cast {value}: {e}")
+        
     # assign values or variable declaration
     if desc in ["Integer Literal", "Float Literal", "Boolean Value (True)", "Boolean Value (False)", "String Literal"]:
         return value, i + 1
