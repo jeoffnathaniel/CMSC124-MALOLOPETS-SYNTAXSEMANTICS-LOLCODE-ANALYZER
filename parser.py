@@ -23,9 +23,9 @@ def expression(tokens, i, symboltable):
 
     # always have ng mga characterecker 
 
-    token_dict = tokens[i]
-    desc = token_dict["type"]
-    value = token_dict["value"]
+    currenttoken = tokens[i]
+    desc = currenttoken["type"]
+    value = currenttoken["value"]
 
     # assign values or variable declaration
     if desc in ["Integer Literal", "Float Literal", "Boolean Value (True)", "Boolean Value (False)", "String Literal"]:
@@ -52,7 +52,7 @@ def expression(tokens, i, symboltable):
     # Variable Assignment (following I HAS A): ITZ
     # Integer Literal: 5
     if desc == "Variable Identifier":
-        value = getsymboltable(symboltable, token_dict["value"])
+        value = getsymboltable(symboltable, currenttoken["value"])
         return value, i + 1
       
       
@@ -74,6 +74,7 @@ def expression(tokens, i, symboltable):
         # I HAS A c ITZ SUM OF a AN b
         # first-left operand
         left, i = expression(tokens, i, symboltable)
+        left = typecast(left)
 
         # tapos kapag nasa an ka na, kunin mo na second right operand
         if i < len(tokens) and tokens[i]["value"] == "AN":
@@ -83,25 +84,33 @@ def expression(tokens, i, symboltable):
 
         # second-left operand
         right, i = expression(tokens, i, symboltable)
+        right = typecast(right)
 
         # compute value 
         try:
             if op == "SUM OF":
-                value = float(left) + float(right)
+                value = left + right
             elif op == "DIFF OF":
-                value = float(left) - float(right)
+                value = left - right
             elif op == "PRODUKT OF":
-                value = float(left) * float(right)
+                value = left * right
             elif op == "QUOSHUNT OF":
-                value = float(left) / float(right)
+                value = left / right
             elif op == "MOD OF":
-                value = float(left) % float(right)
+                value = left % right
             elif op == "BIGGR OF":
-                value = max(float(left), float(right))
+                value = max(left, right)
             elif op == "SMALLR OF":
-                value = min(float(left), float(right))
+                value = min(left, right)
         except Exception as e:
             value = f"Error in operation {op}: {e}"
+
+
+        # int ang sagot if number and left and right
+        if isnumbr(left) and isnumbr(right):
+            value = int(value)
+        else: # if hindi, automatic float
+            value = float(value)
 
         return value, i
 
@@ -112,7 +121,7 @@ def expression(tokens, i, symboltable):
 
 def startend(tokens, errors):
 
-    # making sure na ung first and last input mo sa na read mo na token is ang end ay hai and kthxbye
+    # making sure na ung first and last input mo sa na read mo na taccepteden is ang end ay hai and kthxbye
 
     if len(tokens) == 0:
         errors.append("Empty file.")
@@ -187,7 +196,7 @@ def visible(tokens, i, symboltable, errors, outputs):
         # to make sure na may existing pa na kasunod
         # print then add sa output list to print later on
         value, i = expression(tokens, i, symboltable)
-        outputs.append(value)
+        outputs.append(str(value))
     else:
         errors.append("Syntax Error: Missing expression after VISIBLE.")
 
@@ -572,7 +581,6 @@ def isnoob(val):
         return True
     else:
         return False
-
 def istroof(val):
     s = str(val)
     # print ("s: " + s)
@@ -649,14 +657,236 @@ def isnumbr(val):
 
 def isyarn(val):
 
-    # pacheck neto if pedeee guys, or need talaga ng checker 
-    if isnoob(val) == False and istroof(val) == False and isnumbar(val) and isnumbr(val):
-        # kapag lahat ay false ibig sabihin true na yarn sha kasi un na ung remaining 
-        return True
+
+    s = str (val)
     
-    else:
+    if isnoob(val) == True or istroof(val) == True or isnumbar(val) or isnumbr(val):
+        # kapag atleast one ay true ibig sabihin hindi na siya yarn atuoamtic
         return False
 
+    hastext = False
+    # convertible = False
+
+    digits = ["0","1","2","3","4","5","6","7","8","9", ".", "-"]
+    
+    
+    for i in range (len (s)):
+
+        character = s[i]
+
+        if character not in digits:
+            hastext = True
+            break
+
+    if hastext:
+        return True
+    
+
+    return False
+
+
+
+
+def typecast(value, target = None, explicit = False):
+    
+
+    if isnoob(value):
+        current = "NOOB"
+    elif istroof(value):
+        current = "TROOF"
+    elif isnumbar(value):
+        current = "NUMBAR"
+    elif isnumbr(value):
+        current = "NUMBR"
+    elif isyarn(value):
+        current = "YARN"
+        
+    else: 
+        raise Exception("Cannot detect type")
+
+
+    if not explicit and target is None:
+
+        if current == "NUMBR":
+            value = int (str(value))
+            return value
+        if current == "NUMBAR":
+            value = float (str(value))
+            return value
+
+        
+        if current == "TROOF":
+            s = str(value)
+            if s == "WIN" or value is True:
+                return 1
+            else:
+                return 0
+
+        digits = ["0","1","2","3","4","5","6","7","8","9"]
+
+        if current == "YARN":
+            s = str(value).strip()
+            #  if all chars are pede na digits or dot/minus
+            accepted = True
+            periodcount = 0
+            for i in range(len(s)):
+                character = s[i]
+                if character == ".":
+                    periodcount += 1
+                    if periodcount > 1:
+                        accepted = False
+                        break
+                elif character == "-":
+                    if i != 0:
+                        accepted = False
+                        break
+                elif character not in digits:
+                    accepted = False
+                    break
+
+            if not accepted:
+                raise Exception(f"Cannot implicitly cast '{value}' to numbar or numbr")
+
+            if "." in s:
+                value = float(s)
+                return value
+            else:
+                value = int(s)
+                return value
+
+        
+        if current == "NOOB":
+            raise Exception("No implicit cast for NOOB.")
+
+
+
+
+    if explicit and target is not None:
+        
+        
+
+        s = str(value)
+
+
+        
+        if target == "TROOF":
+            if current == "NOOB":
+                # NOOBs can be implicitly typecast into TROOF. Implicit typecasting to any other type except TROOF will result in an error.
+                # Explicit typecasting of NOOBs is allowed and results to empty/zero values depending on the type.
+                return "FAIL"
+            if current == "YARN":
+                if s != "": # if hindi empty
+                    return "WIN"
+                else: # if emoty
+                    return "FAIL"
+                
+            if current == "NUMBR" or current == "NUMBAR":
+                value = float(s)
+                if value == 0: 
+                    return "FAIL"
+                else:
+                    return "WIN"
+                
+            if current == "TROOF":
+                if s == "WIN": # TROOF TO TROOF 
+                    return "WIN"
+                if value is True:
+                    return "WIN"
+                return "FAIL"
+
+        
+        
+        if target == "NUMBR":
+            if current == "NUMBAR":
+                value = float(s)
+                return int(value)
+            if current == "NUMBR":
+                point = float(s)
+                return int(point)
+            if current == "TROOF":
+                if s == "WIN" or value is True:
+                    return 1
+                else:
+                    return 0
+                
+    
+            if current == "YARN":
+                
+                digits = ["0","1","2","3","4","5","6","7","8","9"]
+                periodcount = 0
+                
+                for i in range(len(s)):
+                    ch = s[i]
+                    if ch == "-":
+                        if i != 0:
+                            raise Exception(f"Cannot make '{value}' to NUMBR.")
+                    elif ch == ".":
+                        periodcount += 1
+                    elif ch not in digits:
+                        raise Exception(f"Cannot make '{value}' to NUMBR.")
+
+                try:
+                    point = float(s)
+                    return int(point)
+                except:
+                    raise Exception(f"Cannot make '{value}' to NUMBR.")
+
+
+            if current == "NOOB":
+                return 0
+
+        
+        if target == "NUMBAR":
+            if current == "NUMBAR":
+                return float(s)
+            if current == "NUMBR":
+                return float(s)
+            if current == "TROOF":
+                if s == "WIN" or value is True:
+                    return 1.0
+                else:
+                    return 0.0
+                
+    
+            if current == "YARN":
+                
+                digits = ["0","1","2","3","4","5","6","7","8","9"]
+                periodcount = 0
+                
+                for i in range(len(s)):
+                    ch = s[i]
+                    if ch == "-":
+                        if i != 0:
+                            raise Exception(f"Cannot make '{value}' to NUMBAR.")
+                    elif ch == ".":
+                        periodcount += 1
+                    elif ch not in digits:
+                        raise Exception(f"Cannot make '{value}' to NUMBAR.")
+
+                try:
+                    return float(s)
+                except:
+                    raise Exception(f"Cannot make '{value}' to NUMBAR.")
+
+
+            if current == "NOOB":
+                return 0
+
+
+
+        if target == "YARN":
+            return s
+
+
+
+        if target == "NOOB":
+            return None
+
+        raise Exception(f"Invalid explicit cast target '{target}'")
+
+
+
+    raise Exception("Invalid typecast use")
 
 
 
@@ -666,15 +896,15 @@ def analyze(tokens):
     outputs = []
 
     if not startend(tokens, errors):
-        return
+        return {}, [], errors
 
 
     i = 0
     while i < len(tokens):
         # loop ka sa lahat ng tokens mo
-        token_dict = tokens[i]
-        desc = token_dict["type"]
-        value = token_dict["value"]
+        currenttoken = tokens[i]
+        desc = currenttoken["type"]
+        value = currenttoken["value"]
 
         if value == "I HAS A": 
             # if merong variable declaration
@@ -693,7 +923,7 @@ def analyze(tokens):
 
         if value == "VISIBLE":
             # VISIBLE c
-            # if visibile ang current index token mo, proceed with the visibile
+            # if visibile ang current index taccepteden mo, proceed with the visibile
             i = visible(tokens, i, symboltable, errors, outputs)
             continue
         
