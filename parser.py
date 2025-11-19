@@ -17,11 +17,11 @@ def expression(tokens, i, symboltable):
     # I HAS A h ITZ BIGGR OF a AN b
     # I HAS A i ITZ SMALLR OF a AN b
 
-    # once naka kita na ng i has a , next is itz, then check if may expression like sum of, diff of, etc
+    # once naka kita na ng i has a , next is itz, then charactereck if may expression like sum of, diff of, etc
 
-    # once recognize, next automatic (checker pa rin dapat) is first operand, then +2 for the next operand
+    # once recognize, next automatic (characterecker pa rin dapat) is first operand, then +2 for the next operand
 
-    # always have ng mga checker 
+    # always have ng mga characterecker 
 
     token_dict = tokens[i]
     desc = token_dict["type"]
@@ -166,9 +166,9 @@ def assignment(tokens, i, symboltable, errors):
     # current index is the variable name
 
     variablename = tokens[i]["value"]
-    i += 2 # since may r na checker na doon, sure na meron dito, contains the value
+    i += 2 # since may r na characterecker na doon, sure na meron dito, contains the value
 
-    value, i = expression(tokens, i, symboltable) #check sa expression ano ang gagawing process, value lang ba o may operation
+    value, i = expression(tokens, i, symboltable) #charactereck sa expression ano ang gagawing process, value lang ba o may operation
     try:
         # if works, append
         updatesymboltable(symboltable, variablename, value)
@@ -221,7 +221,7 @@ def loop(tokens, i, symboltable, errors, outputs):
     i += 1 # print10
     
 
-    # kapag wala na kasunod, dito nalang iccheck
+    # kapag wala na kasunod, dito nalang iccharactereck
     if i >= len(tokens):
         errors.append("Syntax Error: Missing lop label after IM IN YR.")
         return i
@@ -246,7 +246,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
     i += 1  # dapat may yr
 
-    # checker for yr
+    # characterecker for yr
     if i >= len(tokens) or tokens[i]["value"] != "YR":
         errors.append(f"Syntax Error: Expected YR after {uppinnerfin} at line {tokens[i-1]['line']}.")
         return i
@@ -357,7 +357,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
     # loob loop start na
     # <print> | <assignment> | <input> | <conditional> |
-    # <switch_case> | <loop> | <declaration_block> |
+    # <switcharacter_case> | <loop> | <declaration_block> |
     # <function_def>
 
     insidestart = i # unang instruction sa loob ng for loop
@@ -383,7 +383,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
 
       # <print> | <assignment> | <input> | <conditional> |
-    # <switch_case> | <loop> | <declaration_block> |
+    # <switcharacter_case> | <loop> | <declaration_block> |
     # <function_def>
 
 
@@ -460,7 +460,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
         # insidestart
         # insideend
-        indexforstart = insidestart # ito ung index mo na gagalawin and papangcheck ano ang gagawin na instructions
+        indexforstart = insidestart # ito ung index mo na gagalawin and papangcharactereck ano ang gagawin na instructions
 
         indexforstart = insidestart
         while indexforstart < insideend:
@@ -470,7 +470,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
 
       # <print> | <assignment> | <input> | <conditional> |
-    # <switch_case> | <loop> |  |
+    # <switcharacter_case> | <loop> |  |
     # <function_def>
 
     
@@ -481,7 +481,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
                 
       # <print> | | <input> | <conditional> |
-    # <switch_case> | <loop> |  |
+    # <switcharacter_case> | <loop> |  |
     # <function_def>
 
 
@@ -495,7 +495,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
                 
       # | | <input> | <conditional> |
-    # <switch_case> | <loop> |  |
+    # <switcharacter_case> | <loop> |  |
     # <function_def>
 
             if currentvalue == "VISIBLE":
@@ -507,7 +507,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
                 
       # | | <input> | <conditional> |
-    # <switch_case> | <loop> |  |
+    # <switcharacter_case> | <loop> |  |
     # <function_def>
         # list ng mga wala pa
 
@@ -556,7 +556,107 @@ def loop(tokens, i, symboltable, errors, outputs):
     return i
 
 
+
+
+
+
+
+
+
+def isnoob(val):
+    s = str(val)
+
+    # print ("s: " + s)
+    # print ("val: " + val)
+    if val is None or s == "NOOB":
+        return True
+    else:
+        return False
+
+def istroof(val):
+    s = str(val)
+    # print ("s: " + s)
+    # print ("val: " + val)
     
+    if val is True or val is False or s == "WIN" or s == "FAIL":
+        return True
+    else:
+        return False
+
+def isnumbar(val):
+
+    digits = ["0","1","2","3","4","5","6","7","8","9"]
+
+    s = str(val)
+    periodcount = 0
+    valid = True
+
+    # print ("s: " + s)
+    # print ("val: " + val)
+
+    for i in range(len(s)):
+        character = s[i]
+
+        if character == ".":
+            periodcount += 1
+            if periodcount > 1:
+                valid = False
+                break
+
+        elif character == "-":
+            if i != 0: # dapat sa unang index lang ung negative always kahit may negative 
+                valid = False
+                break
+        elif character not in digits:
+            valid = False
+            break
+
+    if periodcount == 0: # kung numbar (float) dapat merong isang period
+        valid = False 
+
+    if valid:
+        return True
+    else:
+        return False
+
+def isnumbr(val):
+
+
+    digits = ["0","1","2","3","4","5","6","7","8","9"]
+    s = str(val)
+    valid = True
+
+    # print ("s: " + s)
+    # print ("val: " + val)
+
+
+    for i in range(len(s)):
+        character = s[i]
+
+        if character == "-":
+            if i != 0: # dapat sa unang index lang ung negative always kahit may negative 
+                valid = False
+                break
+        elif character not in digits:
+            valid = False
+            break
+
+    if valid:
+        return True
+    else:
+        return False
+
+
+def isyarn(val):
+
+    # pacheck neto if pedeee guys, or need talaga ng checker 
+    if isnoob(val) == False and istroof(val) == False and isnumbar(val) and isnumbr(val):
+        # kapag lahat ay false ibig sabihin true na yarn sha kasi un na ung remaining 
+        return True
+    
+    else:
+        return False
+
 
 
 
@@ -586,7 +686,7 @@ def analyze(tokens):
         if desc == "Variable Identifier" and i + 1 < len(tokens) and tokens[i + 1]["value"] == "R":
             # age R 21
             # kapag variable identifier current index description, and kasunod is R 
-            # pass mo ung current index which contains variable identifier then sa assignment process value
+            # pass mo ung current index whicharacter contains variable identifier then sa assignment process value
 
             i = assignment(tokens, i, symboltable, errors)
             continue
