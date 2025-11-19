@@ -1,6 +1,5 @@
 # ===================================================================== PARSER
 
-
 from symboltable import addsymboltable, updatesymboltable, getsymboltable
 
 
@@ -118,7 +117,6 @@ def expression(tokens, i, symboltable):
         raise Exception(f"Unsupported expression starting with {value} at index {i}")
 
 
-
 def startend(tokens, errors):
 
     # making sure na ung first and last input mo sa na read mo na taccepteden is ang end ay hai and kthxbye
@@ -150,7 +148,7 @@ def variabledeclaration(tokens, i, symboltable, errors):
     # intialize wala laman value
     # then from index ng i has a, ang mangyayari is deretso na sa itz (if merong initialization)
     variablename = tokens[i + 1]["value"] 
-    value = None # initialize as wala munang laman
+    value = "NOOB" # initialize as wala munang laman
     i += 2 
 
     if i < len(tokens) and tokens[i]["value"] == "ITZ":
@@ -187,7 +185,7 @@ def assignment(tokens, i, symboltable, errors):
     return i
 
 
-def visible(tokens, i, symboltable, errors, outputs):
+def visible(tokens, i, symboltable, errors, output_callback):
 
     # pass mo ung index ng "VISIBILE"
 
@@ -196,7 +194,7 @@ def visible(tokens, i, symboltable, errors, outputs):
         # to make sure na may existing pa na kasunod
         # print then add sa output list to print later on
         value, i = expression(tokens, i, symboltable)
-        outputs.append(str(value))
+        output_callback(value)
     else:
         errors.append("Syntax Error: Missing expression after VISIBLE.")
 
@@ -564,7 +562,33 @@ def loop(tokens, i, symboltable, errors, outputs):
 
     return i
 
+# GIMMEH Keyword Implementation
+def gimmeh_input(tokens, i, symboltable, output_callback, input_callback):
 
+    # currently, i = GIMMEH
+
+    i += 1 # i must be the variable
+
+    # First, we check if there is a variable after the keyword
+    if(tokens[i]["type"] != "Variable Identifier"):
+        output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing variable.")
+        return -1
+    
+    # If it is variable, then check if it exists
+    varname = tokens[i]["value"]
+
+    temp = getsymboltable(symboltable, varname)
+    if temp is None:
+        output_callback(f"Semantic Error (line {tokens[i]['line']}): {varname} is not declared.")
+        return -1
+
+    # Now do the magic input mekus mekus
+    user_input = input_callback(varname)
+    
+    # Store in the symboltable
+    symboltable[varname] = user_input
+
+    return i
 
 
 
@@ -890,7 +914,7 @@ def typecast(value, target = None, explicit = False):
 
 
 
-def analyze(tokens):
+def analyze(tokens, input_callback, output_callback):
     symboltable = {}
     errors = []
     outputs = []
@@ -900,6 +924,7 @@ def analyze(tokens):
 
 
     i = 0
+    error_flag = 0
     while i < len(tokens):
         # loop ka sa lahat ng tokens mo
         currenttoken = tokens[i]
@@ -923,8 +948,17 @@ def analyze(tokens):
 
         if value == "VISIBLE":
             # VISIBLE c
-            # if visibile ang current index taccepteden mo, proceed with the visibile
-            i = visible(tokens, i, symboltable, errors, outputs)
+            # if visibile ang current index token mo, proceed with the visibile
+            i = visible(tokens, i, symboltable, errors, output_callback)
+            continue
+
+        if value == "GIMMEH":
+            # GIMMEH var
+            i = gimmeh_input(tokens, i, symboltable, output_callback, input_callback)
+            
+            if (i < 0):
+                break
+
             continue
         
         if value == "IM IN YR":
@@ -933,4 +967,4 @@ def analyze(tokens):
 
         i += 1 
     
-    return symboltable, outputs, errors
+    return symboltable
