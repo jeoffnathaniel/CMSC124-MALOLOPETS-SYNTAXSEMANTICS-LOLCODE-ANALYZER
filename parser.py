@@ -231,6 +231,24 @@ def visible(tokens, i, symboltable, errors, output_callback):
     return i
 
 
+def compare_logic(op, a, b):
+   
+    a = typecast(a)
+    b = typecast(b)
+
+    
+    if op == "BOTH SAEM":
+        return a == b
+
+    
+    if op == "DIFFRINT":
+        return a != b
+
+    raise Exception(f"Unknown comparison operator: {op}")
+
+
+
+
 # # things to consider in loop: infinite, inv (???), function loop(???)
 def loop(tokens, i, symboltable, errors, output_callback):
 
@@ -494,19 +512,8 @@ def loop(tokens, i, symboltable, errors, output_callback):
             errors.append(f"Error: Invalid loop compare configuration at line {afterAn['line']}.")
             break
 
-
-        currentvaluenum = typecast(currentvalue)
-        comparevaluenum = typecast(comparevalue)
-
-        condition = False
-        if diffsaem == "BOTH SAEM":
-            if (currentvaluenum == comparevaluenum):
-                condition = True
         
-        else:
-            # diffrint
-            if (currentvaluenum != comparevaluenum):
-                condition = True
+        condition = compare_logic(diffsaem, currentvalue, comparevalue)
 
         
         # if wiletile == "TIL":
@@ -516,20 +523,7 @@ def loop(tokens, i, symboltable, errors, output_callback):
         # else:
         #     doit = correct
 
-        currentvaluenum = typecast(currentvalue)
-        comparevaluenum = typecast(comparevalue)
-
-
-        if diffsaem == "BOTH SAEM":
-            if currentvaluenum == comparevaluenum:
-                condition = True
-            else:
-                condition = False
-        else:  # diffrnt
-            if currentvaluenum != comparevaluenum:
-                condition = True
-            else:
-                condition = False
+    
 
 
         doit = condition if wiletile == "WILE" else not condition
@@ -1118,7 +1112,7 @@ def analyze(tokens, input_callback, output_callback):
             i = loop(tokens, i, symboltable, errors, output_callback)
             continue
 
-         if value == "O RLY?":
+        if value == "O RLY?":
             i = conditional(tokens, i, symboltable, errors, outputs)
             continue
             
