@@ -88,7 +88,7 @@ def expression(tokens, i, symboltable):
     # Variable Identifier: b
 
     if value in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF",
-                   "BIGGR OF", "SMALLR OF"]:
+                   "BIGGR OF", "SMALLR OF" , "SMOOSH"]:
         op = value
         i += 1  # punta ka na sa first variable identi
 
@@ -97,43 +97,63 @@ def expression(tokens, i, symboltable):
         left, i = expression(tokens, i, symboltable)
         left = typecast(left)
 
+
+        if op != "SMOOSH" and (i >= len(tokens) or tokens[i]["value"] != "AN"):
+            raise Exception(f"Syntax Error: Missing 'AN' in operation {op}.")
+
+
         # tapos kapag nasa an ka na, kunin mo na second right operand
-        if i < len(tokens) and tokens[i]["value"] == "AN":
+        while i < len(tokens) and tokens[i]["value"] == "AN":
             i += 1
-        else:
-            raise Exception(f"Syntax Error: Missing 'AN' in operation {op}.") # kulang ng operand
-
-        # second-left operand
-        right, i = expression(tokens, i, symboltable)
-        right = typecast(right)
-
-        # compute value 
-        try:
-            if op == "SUM OF":
-                value = left + right
-            elif op == "DIFF OF":
-                value = left - right
-            elif op == "PRODUKT OF":
-                value = left * right
-            elif op == "QUOSHUNT OF":
-                value = left / right
-            elif op == "MOD OF":
-                value = left % right
-            elif op == "BIGGR OF":
-                value = max(left, right)
-            elif op == "SMALLR OF":
-                value = min(left, right)
-        except Exception as e:
-            raise Exception(f"Error in operation {op}: {e}")
+            right, i = expression(tokens, i, symboltable)
+            right = typecast(right)
 
 
-        # int ang sagot if number and left and right
-        if isnumbr(left) and isnumbr(right):
-            value = int(value)
-        else: # if hindi, automatic float
-            value = float(value)
+            # compute value 
+            try:
+                if op == "SUM OF":
+                    value = left + right
+                elif op == "DIFF OF":
+                    value = left - right
+                elif op == "PRODUKT OF":
+                    value = left * right
+                elif op == "QUOSHUNT OF":
+                    value = left / right
+                elif op == "MOD OF":
+                    value = left % right
+                elif op == "BIGGR OF":
+                    value = max(left, right)
+                elif op == "SMALLR OF":
+                    value = min(left, right)
+            except Exception as e:
+                raise Exception(f"Error in operation {op}: {e}")
 
+
+            # int ang sagot if number and left and right
+            if isnumbr(left) and isnumbr(right):
+                value = int(value)
+            else: # if hindi, automatic float
+                value = float(value)
+
+        value = left 
         return value, i
+
+
+    elif value == "MAEK":
+        i += 1
+        # next token is expression to cast
+        val, i = expression(tokens, i, symboltable)
+        
+        # next token should be AS <type>
+        if i + 1 < len(tokens) and tokens[i]["value"] == "AS":
+            target_type = tokens[i + 1]["value"]
+            val = typecast(val, target=target_type, explicit=True)
+            i += 2
+        else:
+            raise Exception(f"Syntax Error: Missing 'AS <type>' after MAEK expression at index {i}")
+        
+        return val, i
+    
 
     else:
         raise Exception(f"Unsupported expression starting with {value} at index {i}")
@@ -231,7 +251,7 @@ def visible(tokens, i, symboltable, errors, output_callback):
     return i
 
 
-def compare_logic(op, a, b):
+def comparelogic(op, a, b):
    
     a = typecast(a)
     b = typecast(b)
@@ -513,7 +533,7 @@ def loop(tokens, i, symboltable, errors, output_callback):
             break
 
         
-        condition = compare_logic(diffsaem, currentvalue, comparevalue)
+        condition = comparelogic(diffsaem, currentvalue, comparevalue)
 
         
         # if wiletile == "TIL":
