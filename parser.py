@@ -109,7 +109,7 @@ def expression(tokens, i, symboltable):
             elif op == "SMALLR OF":
                 value = min(left, right)
         except Exception as e:
-            value = f"Error in operation {op}: {e}"
+            raise Exception(f"Error in operation {op}: {e}")
 
 
         # int ang sagot if number and left and right
@@ -154,6 +154,11 @@ def variabledeclaration(tokens, i, symboltable, errors):
     # add to get the variable name
     # intialize wala laman value
     # then from index ng i has a, ang mangyayari is deretso na sa itz (if merong initialization)
+
+    if i + 1 >= len(tokens):
+        errors.append(f"Syntax Error: Missing variable name at line {tokens[i]['line']}.")
+        return i
+
     variablename = tokens[i + 1]["value"] 
     value = "NOOB" # initialize as wala munang laman
     i += 2 
@@ -162,6 +167,9 @@ def variabledeclaration(tokens, i, symboltable, errors):
         # if itz
         # add ka ng index, tapos doon mo malalamans a expression if nag initialize ba ng variable, nag oepration, etc ba
         i += 1 
+        if i >= len(tokens):
+            errors.append(f"Syntax Error: Expected expression after ITZ at line {tokens[i-1]['line']}.")
+            return i
         value, i = expression(tokens, i, symboltable)
 
     try:
@@ -209,7 +217,7 @@ def visible(tokens, i, symboltable, errors, output_callback):
 
 
 # # things to consider in loop: infinite, inv (???), function loop(???)
-def loop(tokens, i, symboltable, errors, outputs):
+def loop(tokens, i, symboltable, errors, output_callback):
 
 
     # I HAS A temp ITZ 2
@@ -337,13 +345,13 @@ def loop(tokens, i, symboltable, errors, outputs):
     comparevariable = None
     
     afterAn = tokens[i]
-    afterAntype = afterAn["type"]
+    afterantype = afterAn["type"]
     afterAnvalue = afterAn["value"]
 
-    if afterAntype == "Integer Literal" or afterAntype == "Float Literal":
+    if afterantype == "Integer Literal" or afterantype == "Float Literal":
         compareliteral = float(afterAnvalue)
 
-    elif afterAntype == "Variable Identifier":
+    elif afterantype == "Variable Identifier":
         comparevariable = afterAnvalue
 
     else:
@@ -382,7 +390,7 @@ def loop(tokens, i, symboltable, errors, outputs):
 
     insideend = None
     for j in range(len(tokens)-1):
-        if tokens[j]["value"] == "IM OUTTA YR" and tokens [j+1]["value"] == label:
+        if tokens[j]["value"] == "IM OUTTA YR" and tokens [j+1]["value"] == label and j + 1 < len(tokens):
             insideend = j # ito na ung index na kung saan matatapos ung im outta yr mo / for loop
             break
     
@@ -430,43 +438,88 @@ def loop(tokens, i, symboltable, errors, outputs):
         # temp an 10
 
         
-        if compareliteral is not None:
-            comparevalue = compareliteral
+        # if compareliteral is not None:
+        #     comparevalue = compareliteral
 
-        elif comparevariable is not None:
-            foundcompare = False
+        # elif comparevariable is not None:
+        #     foundcompare = False
 
-            for name in symboltable:
-                if name == comparevariable:
-                    comparevalue = symboltable[name]
-                    foundcompare = True
+        #     for name in symboltable:
+        #         if name == comparevariable:
+        #             comparevalue = symboltable[name]
+        #             foundcompare = True
 
-            if not foundcompare:
-                errors.append(f"Error: Loop compare variable '{comparevariable}' not found.")
-                break
+        #     if not foundcompare:
+        #         errors.append(f"Error: Loop compare variable '{comparevariable}' not found.")
+        #         break
+
+        # else:
+        #     errors.append("Error: Invalid loop compare configuration.")
+        #     break
+
+
+        
+        comparevalue = None
+        if afterantype in ["Integer Literal", "Float Literal"]:
+            comparevalue = float(afterAnvalue)
+
+        elif afterantype == "Variable Identifier":
+            comparevalue = getsymboltable(symboltable, afterAnvalue)
+            if comparevalue is None:
+                errors.append(f"Error: Loop compare variable '{afterAnvalue}' not found.")
+                return i
+
+        elif afterAn["value"] in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF","BIGGR OF", "SMALLR OF"]:
+            comparevalueresult, nextindex = expression(tokens, i, symboltable)
+            comparevalue = comparevalueresult
+            i = nextindex
+
 
         else:
-            errors.append("Error: Invalid loop compare configuration.")
+            errors.append(f"Error: Invalid loop compare configuration at line {afterAn['line']}.")
             break
 
 
-        correct = False
+        currentvaluenum = typecast(currentvalue)
+        comparevaluenum = typecast(comparevalue)
+
+        condition = False
         if diffsaem == "BOTH SAEM":
-            if (currentvalue == comparevalue):
-                correct = True
+            if (currentvaluenum == comparevaluenum):
+                condition = True
         
         else:
             # diffrint
-            if (currentvalue != comparevalue):
-                correct = True
+            if (currentvaluenum != comparevaluenum):
+                condition = True
 
         
-        if wiletile == "TIL":
-            # kapag til gawin hanggat mali
-            # kapag wile gawin hangagt tama
-            doit = not correct
-        else:
-            doit = correct
+        # if wiletile == "TIL":
+        #     # kapag til gawin hanggat mali
+        #     # kapag wile gawin hangagt tama
+        #     doit = not correct
+        # else:
+        #     doit = correct
+
+        currentvaluenum = typecast(currentvalue)
+        comparevaluenum = typecast(comparevalue)
+
+
+        if diffsaem == "BOTH SAEM":
+            if currentvaluenum == comparevaluenum:
+                condition = True
+            else:
+                condition = False
+        else:  # diffrnt
+            if currentvaluenum != comparevaluenum:
+                condition = True
+            else:
+                condition = False
+
+
+        doit = condition if wiletile == "WILE" else not condition
+
+
 
         if not doit:
             break
@@ -513,7 +566,7 @@ def loop(tokens, i, symboltable, errors, outputs):
     # <function_def>
 
             if currentvalue == "VISIBLE":
-                indexforstart = visible(tokens, indexforstart, symboltable, errors, outputs)
+                indexforstart = visible(tokens, indexforstart, symboltable, errors, output_callback)
                 continue
 
 
@@ -546,6 +599,8 @@ def loop(tokens, i, symboltable, errors, outputs):
             errors.append(f"Error: Loop variable '{incdecvar}' is not numeric.")
             break
 
+
+        iterationnum = int(currentvalue)
         if uppinnerfin == "UPPIN":
             iterationnum = iterationnum + 1
         else:
@@ -593,7 +648,9 @@ def gimmeh_input(tokens, i, symboltable, output_callback, input_callback):
     user_input = input_callback(varname)
     
     # Store in the symboltable
-    symboltable[varname] = user_input
+
+    
+    symboltable[varname] = typecast(user_input)
 
     return i
 
@@ -757,6 +814,9 @@ def typecast(value, target = None, explicit = False):
 
         if current == "YARN":
             s = str(value).strip()
+
+            if s == "":
+                raise Exception(f"Cannot implicitly cast empty string to NUMBR or NUMBAR")
             #  if all chars are pede na digits or dot/minus
             accepted = True
             periodcount = 0
@@ -969,7 +1029,7 @@ def analyze(tokens, input_callback, output_callback):
             continue
         
         if value == "IM IN YR":
-            i = loop(tokens, i, symboltable, errors, outputs)
+            i = loop(tokens, i, symboltable, errors, output_callback)
             continue
 
         i += 1 

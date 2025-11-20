@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, simpledialog
 from lexer import tokenize
 from parser import analyze
+import threading
 
 def input_window(varname):
     # Create a custom top-level dialog window
@@ -126,6 +127,11 @@ symbol_frame.grid(row=0, column=2, sticky="nsew", padx=2, pady=2)
 symbol_frame.rowconfigure(0, weight=1)
 symbol_frame.columnconfigure(0, weight=1)
 
+
+def output_window(text):
+    output_text.insert(tk.END, str(text) + "\n")
+
+
 # Function for executing the code 
 def execute_code():
     # Clear console and tables
@@ -150,8 +156,12 @@ def execute_code():
     for var, val in symboltable.items():
         symbol_table.insert("", tk.END, values=(var, val))
 
+
+def execute_code_thread():
+    threading.Thread(target=execute_code).start()
+
 # Execute Button
-execute_button = ttk.Button(window, text="EXECUTE", command=execute_code)
+execute_button = ttk.Button(window, text="EXECUTE", command=execute_code_thread)
 execute_button.grid(row=2, column=0, sticky="ew", padx=5, pady=5)
 
 # Console
