@@ -95,48 +95,52 @@ def expression(tokens, i, symboltable):
         # I HAS A c ITZ SUM OF a AN b
         # first-left operand
         left, i = expression(tokens, i, symboltable)
-        left = typecast(left)
+        left = None if op == "SMOOSH" else typecast(left)
 
+
+        if op == "SMOOSH":
+            result = str(left)
+            while i < len(tokens) and tokens[i]["value"] == "AN":
+                i += 1
+                right, i = expression(tokens, i, symboltable)
+                result += str(right)
+            return result, i
 
         if op != "SMOOSH" and (i >= len(tokens) or tokens[i]["value"] != "AN"):
             raise Exception(f"Syntax Error: Missing 'AN' in operation {op}.")
 
 
+        operands = [left]
         # tapos kapag nasa an ka na, kunin mo na second right operand
         while i < len(tokens) and tokens[i]["value"] == "AN":
             i += 1
             right, i = expression(tokens, i, symboltable)
-            right = typecast(right)
+            operands.append(typecast(right))
 
 
-            # compute value 
-            try:
-                if op == "SUM OF":
-                    value = left + right
-                elif op == "DIFF OF":
-                    value = left - right
-                elif op == "PRODUKT OF":
-                    value = left * right
-                elif op == "QUOSHUNT OF":
-                    value = left / right
-                elif op == "MOD OF":
-                    value = left % right
-                elif op == "BIGGR OF":
-                    value = max(left, right)
-                elif op == "SMALLR OF":
-                    value = min(left, right)
-            except Exception as e:
-                raise Exception(f"Error in operation {op}: {e}")
+        value = operands[0]
+        for operand in operands[1:]:
+            if op == "SUM OF":
+                value = value + operand
+            elif op == "DIFF OF":
+                value = value - operand
+            elif op == "PRODUKT OF":
+                value = value * operand
+            elif op == "QUOSHUNT OF":
+                value = value / operand
+            elif op == "MOD OF":
+                value = value % operand
+            elif op == "BIGGR OF":
+                value = max(value, operand)
+            elif op == "SMALLR OF":
+                value = min(value, operand)
 
-
-            # int ang sagot if number and left and right
-            if isnumbr(left) and isnumbr(right):
-                value = int(value)
-            else: # if hindi, automatic float
-                value = float(value)
+        if all(isnumbr(op) for op in operands):
+            value = int(value)
+        else:
+            value = float(value)
 
         return value, i
-
 
     elif value == "MAEK":
         i += 1
@@ -144,12 +148,17 @@ def expression(tokens, i, symboltable):
         val, i = expression(tokens, i, symboltable)
         
         # next token should be AS <type>
-        if i + 1 < len(tokens) and tokens[i]["value"] == "AS":
-            target_type = tokens[i + 1]["value"]
-            val = typecast(val, target=target_type, explicit=True)
-            i += 2
+        if i + 1 < len(tokens):
+            if tokens[i]["value"] == "AS":
+                target_type = tokens[i + 1]["value"]
+                val = typecast(val, target=target_type, explicit=True)
+                i += 2
+            else:
+                target_type = tokens[i]["value"]
+                val = typecast(val, target=target_type, explicit=True)
+                i += 1
         else:
-            raise Exception(f"Syntax Error: Missing 'AS <type>' after MAEK expression at index {i}")
+            raise Exception(f"Syntax Error: Missing type after MAEK expression at index {i}")
         
         return val, i
     
@@ -695,7 +704,7 @@ def gimmeh_input(tokens, i, symboltable, output_callback, input_callback):
     # Store in the symboltable
 
     
-    symboltable[varname] = typecast(user_input)
+    symboltable[varname] = str(user_input)  
 
     return i
 
@@ -861,8 +870,8 @@ def typecast(value, target = None, explicit = False):
             s = str(value).strip()
 
             if s == "":
-                raise Exception(f"Cannot implicitly cast empty string to NUMBR or NUMBAR")
-            #  if all chars are pede na digits or dot/minus
+                return s  
+
             accepted = True
             periodcount = 0
             for i in range(len(s)):
@@ -881,7 +890,7 @@ def typecast(value, target = None, explicit = False):
                     break
 
             if not accepted:
-                raise Exception(f"Cannot implicitly cast '{value}' to numbar or numbr")
+                return s  
 
             if "." in s:
                 value = float(s)
@@ -889,6 +898,7 @@ def typecast(value, target = None, explicit = False):
             else:
                 value = int(s)
                 return value
+
 
         
         if current == "NOOB":
@@ -947,25 +957,24 @@ def typecast(value, target = None, explicit = False):
                 
     
             if current == "YARN":
-                
                 digits = ["0","1","2","3","4","5","6","7","8","9"]
                 periodcount = 0
-                
+
                 for i in range(len(s)):
                     ch = s[i]
                     if ch == "-":
                         if i != 0:
-                            raise Exception(f"Cannot make '{value}' to NUMBR.")
+                            return s  # fallback to string
                     elif ch == ".":
                         periodcount += 1
                     elif ch not in digits:
-                        raise Exception(f"Cannot make '{value}' to NUMBR.")
+                        return s  # fallback to string
 
                 try:
                     point = float(s)
                     return int(point)
                 except:
-                    raise Exception(f"Cannot make '{value}' to NUMBR.")
+                    return s  # fallback to string
 
 
             if current == "NOOB":
@@ -984,25 +993,25 @@ def typecast(value, target = None, explicit = False):
                     return 0.0
                 
     
+            
             if current == "YARN":
-                
                 digits = ["0","1","2","3","4","5","6","7","8","9"]
                 periodcount = 0
-                
+
                 for i in range(len(s)):
                     ch = s[i]
                     if ch == "-":
                         if i != 0:
-                            raise Exception(f"Cannot make '{value}' to NUMBAR.")
+                            return s
                     elif ch == ".":
                         periodcount += 1
                     elif ch not in digits:
-                        raise Exception(f"Cannot make '{value}' to NUMBAR.")
+                        return s
 
                 try:
                     return float(s)
                 except:
-                    raise Exception(f"Cannot make '{value}' to NUMBAR.")
+                    return s
 
 
             if current == "NOOB":
