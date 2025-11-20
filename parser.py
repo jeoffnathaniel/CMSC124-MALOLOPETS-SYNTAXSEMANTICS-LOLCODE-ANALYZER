@@ -135,7 +135,6 @@ def expression(tokens, i, symboltable):
             else: # if hindi, automatic float
                 value = float(value)
 
-        value = left 
         return value, i
 
 
@@ -236,19 +235,36 @@ def assignment(tokens, i, symboltable, errors):
 
 
 def visible(tokens, i, symboltable, errors, output_callback):
+    i += 1  # skip the VISIBLE token
+    result = ""
 
-    # pass mo ung index ng "VISIBILE"
-
-    i += 1 # value ng pprint mo
-    if i < len(tokens):
-        # to make sure na may existing pa na kasunod
-        # print then add sa output list to print later on
-        value, i = expression(tokens, i, symboltable)
-        output_callback(value)
-    else:
+    if i >= len(tokens) or tokens[i]["value"] in ["\n", "KTHXBYE"]:
         errors.append("Syntax Error: Missing expression after VISIBLE.")
+        return i
+
+    while i < len(tokens) and tokens[i]["value"] != "\n":
+        tokenvalue = tokens[i]["value"]
+        tokentype = tokens[i]["type"]
+
+        # If it's an operator, parentheses, comma, or string literal, append directly
+        if tokenvalue in ["+", "-", "*", "/", "%", "(", ")", ",", "="] or tokentype == "String Literal":
+            result += str(tokenvalue)
+            i += 1
+            continue
+
+        try:
+            
+            value, i = expression(tokens, i, symboltable)
+            result += str(value)
+        except Exception as e:
+            errors.append(f"Error in VISIBLE at token {i}: {e}")
+            break
+
+    
+    output_callback(result)
 
     return i
+
 
 
 def comparelogic(op, a, b):

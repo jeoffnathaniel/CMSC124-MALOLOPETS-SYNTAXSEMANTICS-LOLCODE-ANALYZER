@@ -43,9 +43,11 @@ def input_window(varname):
 
     return user_value["result"]
 
-def output_window(text):
-    output_text.insert(tk.END, str(text) + "\n")
 
+def output_window(text):
+    def insert_text():
+        output_text.insert(tk.END, str(text) + "\n")
+    window.after(0, insert_text)
 
 # GUI Stuff dito ko lang nilagay for now
 # Create Window
@@ -126,10 +128,6 @@ symbol_frame, symbol_table = create_section(
 symbol_frame.grid(row=0, column=2, sticky="nsew", padx=2, pady=2)
 symbol_frame.rowconfigure(0, weight=1)
 symbol_frame.columnconfigure(0, weight=1)
-
-
-def output_window(text):
-    output_text.insert(tk.END, str(text) + "\n")
 
 
 # Function for executing the code 
