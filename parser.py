@@ -994,7 +994,78 @@ def typecast(value, target = None, explicit = False):
 
     raise Exception("Invalid typecast use")
 
+def conditional(tokens, i, symboltable, errors, outputs):
+    # expect o rly
+    if tokens[i]["value"] != "O RLY?":
+        errors.append(f"Syntax Error: Expected 'O RLY?' at line {tokens[i]['line']}.")
+        return i
+    i += 1
 
+    # expect ya rly
+    if i >= len(tokens) or tokens[i]["value"] != "YA RLY":
+        errors.append(f"Syntax Error: Expected 'YA RLY' after O RLY? at line {tokens[i-1]['line']}.")
+        return i
+    i += 1
+
+    yarly_block = i
+
+    # find no wai or oic
+    nowai_block = None
+    end_cond = None
+    for j in range(i, len(tokens)):
+        if tokens[j]["value"] == "NO WAI":
+            nowai_block = j + 1
+        elif tokens[j]["value"] == "OIC":
+            end_cond = j
+            break
+
+    if end_cond is None:
+        errors.append("Syntax Error: Missing 'OIC' at end of conditional.")
+        return i
+
+    # look for the last declared variable para maging condition niya
+    condition_var = None
+    for j in range(i - 1, -1, -1):
+        if tokens[j]["type"] == "Variable Identifier":
+            condition_var = tokens[j]["value"]
+            break
+
+    if condition_var is None:
+        errors.append("Error: No condition variable found before O RLY?")
+        return i
+
+    try:
+        condition_value = getsymboltable(symboltable, condition_var)
+    except Exception as e:
+        errors.append(f"Error retrieving condition variable '{condition_var}': {e}")
+        return i
+
+
+    # decide kung anong block gagamitin
+    if str(condition_value) in ["WIN", "True"]:
+        chosen_block_start, chosen_block_end = yarly_block, nowai_block or end_cond
+    else:
+        chosen_block_start, chosen_block_end = nowai_block, end_cond
+
+    # execute block
+    if chosen_block_start is not None:
+        index = chosen_block_start
+        while index < chosen_block_end:
+            value = tokens[index]["value"]
+            desc = tokens[index]["type"]
+
+            if value == "VISIBLE":
+                index = visible(tokens, index, symboltable, errors, outputs)
+                continue
+            if value == "I HAS A":
+                index = variabledeclaration(tokens, index, symboltable, errors)
+                continue
+            if desc == "Variable Identifier" and tokens[index+1]["value"] == "R":
+                index = assignment(tokens, index, symboltable, errors)
+                continue
+            index += 1
+
+    return end_cond + 1
 
 def analyze(tokens, input_callback, output_callback):
     symboltable = {}
@@ -1047,6 +1118,10 @@ def analyze(tokens, input_callback, output_callback):
             i = loop(tokens, i, symboltable, errors, output_callback)
             continue
 
+         if value == "O RLY?":
+            i = conditional(tokens, i, symboltable, errors, outputs)
+            continue
+            
         i += 1 
     
     return symboltable
