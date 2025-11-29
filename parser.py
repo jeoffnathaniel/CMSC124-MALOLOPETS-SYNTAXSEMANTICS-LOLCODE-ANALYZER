@@ -4,10 +4,7 @@ from symboltable import addsymboltable, updatesymboltable, getsymboltable
 
 
 
-# KULANG
-# CONCATENATION
-# MAEK
-# THREE OPERANDS
+# KULANG 
 # FUNCTION BOTH SAEM DIFFRNT
 # FUNCTION HIWALAY BOOLEAN
 # BOOLEAN FALSE VS Y -> DAPAT MARECORGNIZE UNG FALSE VS Y (NOT UNG Y LANG)
