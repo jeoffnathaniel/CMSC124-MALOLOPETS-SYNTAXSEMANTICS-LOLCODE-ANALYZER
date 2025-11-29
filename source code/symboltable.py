@@ -11,9 +11,10 @@ def addsymboltable(symboltable, name, value):
             break
 
     if exists:
-        raise Exception(f"Semantic Error: Variable '{name}' already declared.")
+        return False
     
     symboltable[name] = value
+    return True
 
 
 def updatesymboltable(symboltable, name, value):

@@ -1,9 +1,6 @@
 # ===================================================================== PARSER
 
 from symboltable import addsymboltable, updatesymboltable, getsymboltable
-
-
-
 # KULANG 
 # FUNCTION BOTH SAEM DIFFRNT
 # FUNCTION HIWALAY BOOLEAN
@@ -15,67 +12,48 @@ from symboltable import addsymboltable, updatesymboltable, getsymboltable
 # FALLGROUP -> KAPAG WALANG BREAK
 # FUNCTION RETURN AND SCOPING NUNG VARIABLE -> KASI UNG VARIABLE PEDE SIYANG SA IT IMPLICIT VARIABLE, DALAWANG IT FROM SYMBOL TABLE
 
-def expression(tokens, i, symboltable):
-   
+# Expression Utility Function Logic
+def expression(tokens, i, symboltable, output_callback):
+    # Possible Options
     # I HAS A a ITZ 10
-    # I HAS A b ITZ 5
+    # I HAS A b ITZ "seventeen"
     # I HAS A c ITZ SUM OF a AN b
-    # I HAS A d ITZ DIFF OF a AN b
-    # I HAS A j ITZ DIFF OF b AN a
-    # I HAS A e ITZ PRODUKT OF a AN b
-    # I HAS A f ITZ QUOSHUNT OF a AN b
-    # I HAS A g ITZ MOD OF a AN b
-    # I HAS A h ITZ BIGGR OF a AN b
-    # I HAS A i ITZ SMALLR OF a AN b
 
-    # once naka kita na ng i has a , next is itz, then charactereck if may expression like sum of, diff of, etc
-
-    # once recognize, next automatic (characterecker pa rin dapat) is first operand, then +2 for the next operand
-
-    # always have ng mga characterecker 
-
+    # We check what kind of token this is
     currenttoken = tokens[i]
     desc = currenttoken["type"]
     value = currenttoken["value"]
 
-
-    if value in ["TROOF", "NUMBR", "NUMBAR", "YARN", "NOOB"]:
-        try:
-            return value, i + 1
-        except Exception as e:
-            raise Exception(f"Cannot cast {value}: {e}")
-        
-    # assign values or variable declaration
-    if desc in ["Integer Literal", "Float Literal", "Boolean Value (True)", "Boolean Value (False)", "String Literal"]:
+    # If literal, just assign to variable 
+    if desc in ["Integer Literal", "Float Literal", "Boolean Value (True)", "Boolean Value (False)"]:
+        # I HAS A x ITZ 10
+        # I HAS A x ITZ WIN
         return value, i + 1
     
-    # handles ung string delimiters
+    # If String Literal, handle the delimiters appropriately
     if desc == "String Delimiter":
+        # I HAS A x ITZ "Jeoff"
         # " 
         # Jeoff
         # "
 
-        if i + 1 < len(tokens) and tokens[i + 1]["type"] == "String Literal":
+        if tokens[i + 1]["type"] == "String Literal":
             value = tokens[i + 1]["value"]
-            i += 2  # skip delimiter + literal
-            if i < len(tokens) and tokens[i]["type"] == "String Delimiter":
-                i += 1  # skip closing delimiter
+            i += 3
             return value, i
-        else:
-            raise Exception(f"Syntax Error: Expected string literal after '\"' at index {i}")
 
-    # variable
-    # Variable Declaration: I HAS A
-    # Variable Identifier: b
-    # Variable Assignment (following I HAS A): ITZ
-    # Integer Literal: 5
+    # If referencing to another variable
     if desc == "Variable Identifier":
+        # I HAS A x ITZ var
         value = getsymboltable(symboltable, currenttoken["value"])
+
+        if value is None:
+            output_callback(f"Semantic Error (line {tokens[i]['line']}): {currenttoken['value']} is not declared.")
+            return value, -1
+        
         return value, i + 1
       
-      
-
-    # if operation
+    # If it is an operator, check operands
     # Variable Declaration: I HAS A
     # Variable Identifier: c
     # Variable Assignment (following I HAS A): ITZ
@@ -87,62 +65,93 @@ def expression(tokens, i, symboltable):
     if value in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF",
                    "BIGGR OF", "SMALLR OF" , "SMOOSH"]:
         op = value
-        i += 1  # punta ka na sa first variable identi
+        i += 1  # Move to first operand
 
         # I HAS A c ITZ SUM OF a AN b
         # first-left operand
-        left, i = expression(tokens, i, symboltable)
-        left = None if op == "SMOOSH" else typecast(left)
+        left, i = expression(tokens, i, symboltable, output_callback)
 
+        # ======== Temporary Fix ===========
+        if tokens[i]["value"] == "AN":
+            i += 1
+        else:
+            output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing 'AN' in operation {op}")
+            return None, -1
+        
+        right, i = expression(tokens, i, symboltable, output_callback)
+
+        if op == "SUM OF":
+            value = float(left) + float(right)
+        elif op == "DIFF OF":
+            value = float(left) - float(right)
+        elif op == "PRODUKT OF":
+            value = float(left) * float(right)
+        elif op == "QUOSHUNT OF":
+            value = float(left) / float(right)
+        elif op == "MOD OF":
+            value = float(left) % float(right)
+        elif op == "BIGGR OF":
+            value = max(float(left), float(right))
+        elif op == "SMALLR OF":
+            value = min(float(left), float(right))
+        # ===================================
+
+
+        # =========== !!! BROKEN !!! =============
+        # print(f"Before typecast L: {left}")
+        # left = None if op == "SMOOSH" else typecast(left)
+        # print(f"After typecast L: {left}")
 
         if op == "SMOOSH":
             result = str(left)
             while i < len(tokens) and tokens[i]["value"] == "AN":
                 i += 1
-                right, i = expression(tokens, i, symboltable)
+                right, i = expression(tokens, i, symboltable, output_callback)
                 result += str(right)
             return result, i
 
-        if op != "SMOOSH" and (i >= len(tokens) or tokens[i]["value"] != "AN"):
-            raise Exception(f"Syntax Error: Missing 'AN' in operation {op}.")
+        # =========== !!! BROKEN !!! =============
+        # if op != "SMOOSH" and (i >= len(tokens) or tokens[i]["value"] != "AN"):
+        #     output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing 'AN' in operation {op}.")
+        #     return None, -1
 
+        # operands = [left]
+        # # tapos kapag nasa an ka na, kunin mo na second right operand
+        # while i < len(tokens) and tokens[i]["value"] == "AN":
+        #     i += 1
+        #     right, i = expression(tokens, i, symboltable, output_callback)
+        #     print(f"Before typecast R: {right}")
+        #     operands.append(typecast(right))
+        #     print(f"After typecast R: " + typecast(right))
 
-        operands = [left]
-        # tapos kapag nasa an ka na, kunin mo na second right operand
-        while i < len(tokens) and tokens[i]["value"] == "AN":
-            i += 1
-            right, i = expression(tokens, i, symboltable)
-            operands.append(typecast(right))
+        # value = operands[0]
+        # for operand in operands[1:]:
+        #     if op == "SUM OF":
+        #         value = value + operand
+        #     elif op == "DIFF OF":
+        #         value = value - operand
+        #     elif op == "PRODUKT OF":
+        #         value = value * operand
+        #     elif op == "QUOSHUNT OF":
+        #         value = value / operand
+        #     elif op == "MOD OF":
+        #         value = value % operand
+        #     elif op == "BIGGR OF":
+        #         value = max(value, operand)
+        #     elif op == "SMALLR OF":
+        #         value = min(value, operand)
 
-
-        value = operands[0]
-        for operand in operands[1:]:
-            if op == "SUM OF":
-                value = value + operand
-            elif op == "DIFF OF":
-                value = value - operand
-            elif op == "PRODUKT OF":
-                value = value * operand
-            elif op == "QUOSHUNT OF":
-                value = value / operand
-            elif op == "MOD OF":
-                value = value % operand
-            elif op == "BIGGR OF":
-                value = max(value, operand)
-            elif op == "SMALLR OF":
-                value = min(value, operand)
-
-        if all(isnumbr(op) for op in operands):
-            value = int(value)
-        else:
-            value = float(value)
+        # if all(isnumbr(op) for op in operands):
+        #     value = int(value)
+        # else:
+        #     value = float(value)
 
         return value, i
 
     elif value == "MAEK":
         i += 1
         # next token is expression to cast
-        val, i = expression(tokens, i, symboltable)
+        val, i = expression(tokens, i, symboltable, output_callback)
         
         # next token should be AS <type>
         if i + 1 < len(tokens):
@@ -155,7 +164,8 @@ def expression(tokens, i, symboltable):
                 val = typecast(val, target=target_type, explicit=True)
                 i += 1
         else:
-            raise Exception(f"Syntax Error: Missing type after MAEK expression at index {i}")
+            output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing type after MAEK")
+            return None, -1
         
         return val, i
     
@@ -164,24 +174,24 @@ def expression(tokens, i, symboltable):
         raise Exception(f"Unsupported expression starting with {value} at index {i}")
 
 
-def startend(tokens, errors):
-
-    # making sure na ung first and last input mo sa na read mo na taccepteden is ang end ay hai and kthxbye
+# Function to check HAI and KTHXBYE in code
+def startend(tokens, output_callback):
 
     if len(tokens) == 0:
-        errors.append("Empty file.")
-        return False
+        return -1
     
     if tokens[0]["value"] != "HAI":
-        errors.append("Syntax Error: Missing 'HAI' at start of program.")
+        output_callback("Syntax Error: Missing 'HAI' at start of program.")
+        return -1
 
     if tokens[-1]["value"] != "KTHXBYE":
-        errors.append("Syntax Error: Missing 'KTHXBYE' at end of program.")
+        output_callback("Syntax Error: Missing 'KTHXBYE' at end of program.")
+        return -1
 
     return True
 
-
-def variabledeclaration(tokens, i, symboltable, errors):
+# VARIABLES: "I HAS A" Function
+def variabledeclaration(tokens, i, symboltable, output_callback):
     # Variable Declaration: I HAS A
     # Variable Identifier: c
     # Variable Assignment (following I HAS A): ITZ
@@ -195,32 +205,37 @@ def variabledeclaration(tokens, i, symboltable, errors):
     # intialize wala laman value
     # then from index ng i has a, ang mangyayari is deretso na sa itz (if merong initialization)
 
-    if i + 1 >= len(tokens):
-        errors.append(f"Syntax Error: Missing variable name at line {tokens[i]['line']}.")
+    # Check the variable identifier
+    i += 1
+    currenttoken = tokens[i]
+    desc = currenttoken["type"]
+    name = currenttoken["value"]
+
+    # First, we check if there is a variable after the keyword
+    if(desc != "Variable Identifier"):
+        output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing variable.")
+        return -1
+
+    variable_name = name
+    variable_value = "NOOB" # initialize as wala munang laman
+    
+    # Check if there is ITZ keyword
+    if tokens[i + 1]["value"] == "ITZ":
+        # Use Expression function to determine if its a literal or expression
+        i += 2
+        variable_value, i = expression(tokens, i, symboltable, output_callback)
+
+        if(i < 0):
+            return -1
+
+    # Check validity
+    valid = addsymboltable(symboltable, variable_name, variable_value)
+
+    if valid:
         return i
-
-    variablename = tokens[i + 1]["value"] 
-    value = "NOOB" # initialize as wala munang laman
-    i += 2 
-
-    if i < len(tokens) and tokens[i]["value"] == "ITZ":
-        # if itz
-        # add ka ng index, tapos doon mo malalamans a expression if nag initialize ba ng variable, nag oepration, etc ba
-        i += 1 
-        if i >= len(tokens):
-            errors.append(f"Syntax Error: Expected expression after ITZ at line {tokens[i-1]['line']}.")
-            return i
-        value, i = expression(tokens, i, symboltable)
-
-    try:
-        # if it works, add sa symbol table
-        addsymboltable(symboltable, variablename, value)
-
-    except Exception as e:
-        # if no, add error sa list mo
-        errors.append(str(e))
-
-    return i
+    else:
+        output_callback(f"Semantic Error (line {tokens[i]['line']}): {variable_name} is already declared.")
+        return -1
 
 
 def assignment(tokens, i, symboltable, errors):
@@ -257,16 +272,14 @@ def visible(tokens, i, symboltable, errors, output_callback):
             result += str(tokenvalue)
             i += 1
             continue
-
-        try:
             
-            value, i = expression(tokens, i, symboltable)
+        try:
+            value, i = expression(tokens, i, symboltable, output_callback)
             result += str(value)
         except Exception as e:
             errors.append(f"Error in VISIBLE at token {i}: {e}")
             break
 
-    
     output_callback(result)
 
     return i
@@ -675,7 +688,7 @@ def loop(tokens, i, symboltable, errors, output_callback):
 
     return i
 
-# GIMMEH Keyword Implementation
+# (DONE) User Input Function: GIMMEH 
 def gimmeh_input(tokens, i, symboltable, output_callback, input_callback):
 
     # currently, i = GIMMEH
@@ -695,12 +708,10 @@ def gimmeh_input(tokens, i, symboltable, output_callback, input_callback):
         output_callback(f"Semantic Error (line {tokens[i]['line']}): {varname} is not declared.")
         return -1
 
-    # Now do the magic input mekus mekus
+    # Call the input window from Tkinter
     user_input = input_callback(varname)
     
-    # Store in the symboltable
-
-    
+    # Store in the symboltable    
     symboltable[varname] = str(user_input)  
 
     return i
@@ -1108,23 +1119,36 @@ def analyze(tokens, input_callback, output_callback):
     errors = []
     outputs = []
 
-    if not startend(tokens, errors):
-        return {}, [], errors
-
+    # First, Check if HAI and KTHXBAI is there 
+    if startend(tokens, output_callback) == -1:
+        return 
 
     i = 0
-    error_flag = 0
+    # Start of Interpreter: Loop through the tokens
     while i < len(tokens):
-        # loop ka sa lahat ng tokens mo
+        
         currenttoken = tokens[i]
         desc = currenttoken["type"]
         value = currenttoken["value"]
 
-        if value == "I HAS A": 
-            # if merong variable declaration
-            # # I HAS A c ITZ SUM OF a AN b
+        # Features Implemented according to scoring table:
 
-            i = variabledeclaration(tokens, i, symboltable, errors)
+        # USER INPUT: GIMMEH
+        if value == "GIMMEH":
+            # GIMMEH var
+            i = gimmeh_input(tokens, i, symboltable, output_callback, input_callback)
+            
+            if (i < 0):
+                break
+            continue
+            
+        # VARIABLES: I HAS A / ITZ literal / ITZ expression
+        if value == "I HAS A":  # Variable Declaration
+            # # I HAS A c ITZ SUM OF a AN b
+            i = variabledeclaration(tokens, i, symboltable, output_callback)
+            
+            if(i < 0):
+                break
             continue
 
         if desc == "Variable Identifier" and i + 1 < len(tokens) and tokens[i + 1]["value"] == "R":
@@ -1139,17 +1163,11 @@ def analyze(tokens, input_callback, output_callback):
             # VISIBLE c
             # if visibile ang current index token mo, proceed with the visibile
             i = visible(tokens, i, symboltable, errors, output_callback)
-            continue
 
-        if value == "GIMMEH":
-            # GIMMEH var
-            i = gimmeh_input(tokens, i, symboltable, output_callback, input_callback)
-            
             if (i < 0):
                 break
-
             continue
-        
+
         if value == "IM IN YR":
             i = loop(tokens, i, symboltable, errors, output_callback)
             continue
