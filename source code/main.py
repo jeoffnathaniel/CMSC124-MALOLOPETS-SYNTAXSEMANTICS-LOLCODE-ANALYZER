@@ -41,6 +41,7 @@ def input_window(varname):
 
     dialog.wait_window()  # wait until user closes
 
+    output_text.insert(tk.END, user_value["result"] + "\n")
     return user_value["result"]
 
 
