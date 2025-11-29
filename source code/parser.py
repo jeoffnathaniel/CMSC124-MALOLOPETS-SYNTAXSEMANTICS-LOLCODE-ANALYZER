@@ -15,6 +15,18 @@ from symboltable import addsymboltable, updatesymboltable, getsymboltable
 # FALLGROUP -> KAPAG WALANG BREAK
 # FUNCTION RETURN AND SCOPING NUNG VARIABLE -> KASI UNG VARIABLE PEDE SIYANG SA IT IMPLICIT VARIABLE, DALAWANG IT FROM SYMBOL TABLE
 
+
+
+def normalizetroof(val):
+    if val in ["WIN", True, 1, "Y", "WINNOOB", "WINWIN" "WINFAIL"]:
+        return "WIN"
+    elif val in ["FAIL", False, 0, "NOOB", "NOOB", "FAILWIN" "FAILFAIL", "FAILNOOB"]:
+        return "FAIL"
+    else:
+        return "FAIL"
+
+
+
 def expression(tokens, i, symboltable):
    
     # I HAS A a ITZ 10
@@ -139,6 +151,97 @@ def expression(tokens, i, symboltable):
 
         return value, i
 
+
+    # Boolean operators
+    # super mali ng outputs nakakainis :((((( HAY CMSC 124
+    if value in ["BOTH OF", "EITHER OF", "WON OF", "NOT", "ALL OF", "ANY OF"]:
+        op = value
+        i += 1  # move to next token
+
+        if op == "NOT":
+            
+            val, i = expression(tokens, i, symboltable)
+            val = normalizetroof(val)
+            if val in ["WIN", True, 1, "WINWIN", "WINNOOB", "WINFAIL"]:
+                result = "FAIL"
+            else:
+                result = "WIN"
+            
+            return result, i
+
+
+        # ERRRROR
+        # dapat tama na to eh kasi kinicall na nung normalizetroof
+        # pero mali pa rin ung pag return
+        elif op in ["BOTH OF", "EITHER OF", "WON OF"]:
+    
+            left, i = expression(tokens, i, symboltable)
+            left = normalizetroof(left)
+
+            if i >= len(tokens) or tokens[i]["value"] != "AN":
+                raise Exception(f"Syntax Error: Missing 'AN' in {op}.")
+
+            i += 1  # skip AN
+            right, i = expression(tokens, i, symboltable)
+            right = normalizetroof(right)
+
+            leftresult = left
+            rightresult = right
+
+
+            
+            if op == "BOTH OF":
+                if leftresult == "WIN" and rightresult == "WIN":
+                    result = "WIN"
+                else:
+                    result = "FAIL"
+
+            elif op == "EITHER OF":
+                if leftresult == "WIN" or rightresult == "WIN":
+                    result = "WIN"
+                else:
+                    result = "FAIL"
+
+            elif op == "WON OF": # one of
+                if (leftresult == "WIN") != (rightresult == "WIN"):
+                    result = "WIN"
+                else:
+                    result = "FAIL"
+
+            return result, i
+
+
+        elif op in ["ALL OF", "ANY OF"]:
+            
+            
+            # multiple ops until mag mkay
+            vals = []
+            while i < len(tokens) and tokens[i]["value"] != "MKAY":
+                val, i = expression(tokens, i, symboltable)
+                val = normalizetroof(val)
+                vals.append(val)
+                
+                if i < len(tokens) and tokens[i]["value"] == "AN":
+                    i += 1  # skip an
+
+            if op == "ALL OF":
+                result = "WIN"
+                for v in vals:
+                    if v not in ["WIN", True, 1]:
+                        result = "FAIL"
+                        break
+
+            elif op == "ANY OF":
+                result = "FAIL"
+                for v in vals:
+                    if v in ["WIN", True, 1]:
+                        result = "WIN"
+                        break
+
+            i += 1  # skip mkay
+            return result, i
+
+
     elif value == "MAEK":
         i += 1
         # next token is expression to cast
@@ -252,7 +355,8 @@ def visible(tokens, i, symboltable, errors, output_callback):
         tokenvalue = tokens[i]["value"]
         tokentype = tokens[i]["type"]
 
-        # If it's an operator, parentheses, comma, or string literal, append directly
+     
+     
         if tokenvalue in ["+", "-", "*", "/", "%", "(", ")", ",", "="] or tokentype == "String Literal":
             result += str(tokenvalue)
             i += 1
@@ -261,7 +365,19 @@ def visible(tokens, i, symboltable, errors, output_callback):
         try:
             
             value, i = expression(tokens, i, symboltable)
+
+            # GUYS HINDI KO PA RIN ALAM PAANONG GAGAWIN DIAN SA WINFAIL WINWIN WINNOOB NA YAN SA 05 BOOL HUHUHU
+            # mali pa rin talaga sha
+            if str(value) in ["True", "WIN", "WINFAIL", "WINWIN", "WINNOOB"]:
+                value = "WIN"
+            elif str(value) in ["False", "FAIL" , "FAILNOOB" , "FAILWIN", "FAILFAIL"]:
+                value = "FAIL"
+            else:
+                value = str(value)
+
             result += str(value)
+            
+            
         except Exception as e:
             errors.append(f"Error in VISIBLE at token {i}: {e}")
             break
@@ -416,8 +532,8 @@ def loop(tokens, i, symboltable, errors, output_callback):
     # pinalitan ko ng name kasi parehas siya pala ng naming sa comapretype sa taas na diffrnt and bothsaem
 
     # temp AN 10
-    compareliteral = None
-    comparevariable = None
+    
+    
     
     afterAn = tokens[i]
     afterantype = afterAn["type"]
@@ -535,16 +651,20 @@ def loop(tokens, i, symboltable, errors, output_callback):
 
         
         comparevalue = None
-        if afterantype in ["Integer Literal", "Float Literal"]:
-            comparevalue = float(afterAnvalue)
+        
+        try:
+            if afterantype in ["Integer Literal", "Float Literal"]:
+                comparevalue = float(afterAnvalue)
+            elif afterantype == "Variable Identifier":
+                comparevalue = float(getsymboltable(symboltable, afterAnvalue))
+            else:
+                raise ValueError("Invalid compare value type")
+        except Exception:
+            errors.append(f"Error: Loop compare variable/value '{afterAnvalue}' not found or not numeric.")
+            break
 
-        elif afterantype == "Variable Identifier":
-            comparevalue = getsymboltable(symboltable, afterAnvalue)
-            if comparevalue is None:
-                errors.append(f"Error: Loop compare variable '{afterAnvalue}' not found.")
-                return i
 
-        elif afterAn["value"] in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF","BIGGR OF", "SMALLR OF"]:
+        if afterAn["value"] in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF","BIGGR OF", "SMALLR OF"]:
             comparevalueresult, nextindex = expression(tokens, i, symboltable)
             comparevalue = comparevalueresult
             i = nextindex
@@ -908,11 +1028,12 @@ def typecast(value, target = None, explicit = False):
         
         
 
-        s = str(value)
+        s = str(value).upper()
 
 
         
         if target == "TROOF":
+
             if current == "NOOB":
                 # NOOBs can be implicitly typecast into TROOF. Implicit typecasting to any other type except TROOF will result in an error.
                 # Explicit typecasting of NOOBs is allowed and results to empty/zero values depending on the type.
@@ -924,18 +1045,10 @@ def typecast(value, target = None, explicit = False):
                     return "FAIL"
                 
             if current == "NUMBR" or current == "NUMBAR":
-                value = float(s)
-                if value == 0: 
-                    return "FAIL"
-                else:
-                    return "WIN"
+                return "WIN" if float(s) != 0 else "FAIL"
                 
             if current == "TROOF":
-                if s == "WIN": # TROOF TO TROOF 
-                    return "WIN"
-                if value is True:
-                    return "WIN"
-                return "FAIL"
+                return "WIN" if str(value) == "WIN" or value is True else "FAIL"
 
         
         
