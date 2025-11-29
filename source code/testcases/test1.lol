@@ -1,0 +1,22 @@
+HAI
+I HAS A a ITZ 10
+I HAS A b ITZ 5
+I HAS A c ITZ SUM OF a AN b
+I HAS A d ITZ DIFF OF a AN b
+I HAS A j ITZ DIFF OF b AN a
+I HAS A e ITZ PRODUKT OF a AN b
+I HAS A f ITZ QUOSHUNT OF a AN b
+I HAS A g ITZ MOD OF a AN b
+I HAS A h ITZ BIGGR OF a AN b
+I HAS A i ITZ SMALLR OF a AN b
+
+BTW pede tanggal tanggalin nalang ung mga errors para matry if mag wwork or no
+VISIBLE c
+VISIBLE d
+VISIBLE j
+VISIBLE e
+VISIBLE f
+VISIBLE g
+VISIBLE h
+VISIBLE i
+KTHXBYE
