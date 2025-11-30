@@ -1151,78 +1151,169 @@ def typecast(value, target = None, explicit = False):
 
     raise Exception("Invalid typecast use")
 
-def conditional(tokens, i, symboltable, errors, outputs):
-    # expect o rly
-    if tokens[i]["value"] != "O RLY?":
-        errors.append(f"Syntax Error: Expected 'O RLY?' at line {tokens[i]['line']}.")
-        return i
-    i += 1
+# O RLY and NO WAI (no MEBBE) ( partially working)
+def conditional(tokens, i, symboltable, errors, output_callback, input_callback):
 
-    # expect ya rly
-    if i >= len(tokens) or tokens[i]["value"] != "YA RLY":
-        errors.append(f"Syntax Error: Expected 'YA RLY' after O RLY? at line {tokens[i-1]['line']}.")
-        return i
-    i += 1
+    def oic_index_helper(start_index): # helper for finding oic position
+        for k in range(start_index, len(tokens)):
+            if tokens[k]["value"] == "OIC":
+                return k
+        return None
+    # error handling for unexpected oic
+    if tokens[i]["value"] == "OIC":
+        errors.append(f"Syntax Error: 'OIC' without matching 'O RLY?' at line {tokens[i]['line']}")
+        output_callback(f"Syntax Error: 'OIC' without matching 'O RLY?'")
+        return i + 1  
+    
+    # error handling for unexpected ya rly, no wai
+    if tokens[i]["value"] in ["YA RLY", "NO WAI"]:
+        errors.append(f"Syntax Error: '{tokens[i]['value']}' without matching 'O RLY?' at line {tokens[i]['line']}")
+        output_callback(f"Syntax Error: '{tokens[i]['value']}' without matching 'O RLY?'")
+        
+        oic_index = oic_index_helper(i + 1)
+        if oic_index is not None:
+            return oic_index + 1
+        else:
+            errors.append("Syntax Error: Missing 'OIC'")
+            output_callback("Syntax Error: Missing 'OIC'")
+            return -1
+    # checks if current token is O RLY
+    if i >= len(tokens) or tokens[i]["value"] != "O RLY?":
+        errors.append(f"Syntax Error: Expected 'O RLY?' at line {tokens[i]['line'] if i < len(tokens) else 'EOF'}.")
+        output_callback(f"Syntax Error: Expected 'O RLY?' at line {tokens[i]['line'] if i < len(tokens) else 'EOF'}.")
+        # jump to oic immediately if an error occured, find its position
+        oic_index = oic_index_helper(i + 1)
+        # 
+        if oic_index is not None: 
+            return oic_index + 1
+        else:
+            return -1
+        
 
-    yarly_block = i
+    # determines the expression before O RLY to be evaluated
+    expr_end = i - 1
+    stmt_boundaries = {"VISIBLE", "I HAS A", "GIMMEH", "IM IN YR", "O RLY?", 
+                       "WTF?", "KTHXBYE", "WAZZUP", "HAI", "BUHBYE", "YA RLY", "NO WAI", "OIC"} # delimiters
 
-    # find no wai or oic
-    nowai_block = None
-    end_cond = None
-    for j in range(i, len(tokens)):
-        if tokens[j]["value"] == "NO WAI":
-            nowai_block = j + 1
-        elif tokens[j]["value"] == "OIC":
-            end_cond = j
-            break
+    # scan backward to find the beginning of the expression before
+    j = expr_end
+    while j >= 0 and tokens[j]["value"] not in stmt_boundaries:
+        j -= 1
+    expr_start = j + 1 # beginning of expression
 
-    if end_cond is None:
-        errors.append("Syntax Error: Missing 'OIC' at end of conditional.")
-        return i
-
-    # look for the last declared variable para maging condition niya
-    condition_var = None
-    for j in range(i - 1, -1, -1):
-        if tokens[j]["type"] == "Variable Identifier":
-            condition_var = tokens[j]["value"]
-            break
-
-    if condition_var is None:
-        errors.append("Error: No condition variable found before O RLY?")
-        return i
-
+   # evaluates condition before O RLY?. if failed, jump to oic
     try:
-        condition_value = getsymboltable(symboltable, condition_var)
+        cond_val, _ = expression(tokens, expr_start, symboltable)
     except Exception as e:
-        errors.append(f"Error retrieving condition variable '{condition_var}': {e}")
-        return i
+        errors.append(f"Error evaluating condition before O RLY?: {e}")
+        output_callback(f"Error evaluating condition before O RLY?: {e}")
 
+        # jump to oic immediately if an error occured, find its position
+        oic_index = oic_index_helper(i + 1)
+        # 
+        if oic_index is not None: # stops
+            return oic_index + 1 # if oic is found
+        else:
+            errors.append("Syntax Error: Missing OIC at end of conditional")
+            output_callback("Syntax Error: Missing OIC at end of conditional")
+            return -1
 
-    # decide kung anong block gagamitin
-    if str(condition_value) in ["WIN", "True"]:
-        chosen_block_start, chosen_block_end = yarly_block, nowai_block or end_cond
-    else:
-        chosen_block_start, chosen_block_end = nowai_block, end_cond
+    # normalize expression result to troof
+    try:
+        troof = typecast(cond_val, target="TROOF", explicit=True)
+    except Exception:
+        if cond_val is True or str(cond_val) == "WIN":
+            troof = "WIN"
+        else:
+            troof = "FAIL"
 
-    # execute block
-    if chosen_block_start is not None:
-        index = chosen_block_start
-        while index < chosen_block_end:
+    # checks if next token is YA RLY, fails if not
+    i += 1
+    if i >= len(tokens) or tokens[i]["value"] != "YA RLY":
+        errors.append(f"Syntax Error: Expected 'YA RLY' after O RLY? at line {tokens[i-1]['line'] if i-1 < len(tokens) else 'EOF'}.")
+        output_callback(f"Syntax Error: Expected 'YA RLY' after O RLY? at line {tokens[i-1]['line'] if i-1 < len(tokens) else 'EOF'}.")
+        # jump to oic immediately if an error occured, find its position
+        oic_index = oic_index_helper(i + 1)
+        # 
+        if oic_index is not None: 
+            return oic_index + 1
+        else:
+            return i + 1 
+       
+    i += 1
+    yarly_start = i
+
+    # scans starting from yarly_start to find no wai and oic
+    nowai_pos = None
+    nowai_block_start = None
+    oic_index = None
+    for k in range(yarly_start, len(tokens)): 
+        v = tokens[k]["value"]
+        if v == "NO WAI":
+            nowai_pos = k
+            nowai_block_start = k + 1 # no wai block itslef
+        elif v == "OIC":
+            oic_index = k
+            break
+
+    if oic_index is None:
+        errors.append("Syntax Error: Missing 'OIC' at end of conditional.")
+        output_callback("Syntax Error: Missing 'OIC' at end of conditional.")
+        return -1
+
+    # determines which block to execute
+    is_true = (troof == "WIN" or troof is True or str(troof) == "WIN")
+    if is_true: # ya rly block executes
+        chosen_start = yarly_start
+        chosen_end = nowai_pos if nowai_pos is not None else oic_index # ya rly block ends at no wai; oic if no wai does not exists
+    else: # no wai executes if exists
+        if nowai_block_start is not None: # choose no wai block if there is
+            chosen_start = nowai_block_start
+            chosen_end = oic_index
+        else: # nothing to execute if there is no NO WAI block and condition is false
+            chosen_start = None
+            chosen_end = None
+
+    # executes the chosen block
+    if chosen_start is not None:
+        index = chosen_start
+        while index < chosen_end: # loops over chosen block until finished
             value = tokens[index]["value"]
             desc = tokens[index]["type"]
 
+            # calls necessary functions depending on what token is found
             if value == "VISIBLE":
-                index = visible(tokens, index, symboltable, errors, outputs)
+                index = visible(tokens, index, symboltable, errors, output_callback)
+                if index == -1 : return -1
                 continue
+
             if value == "I HAS A":
                 index = variabledeclaration(tokens, index, symboltable, errors)
+                if index == -1 : return -1
                 continue
-            if desc == "Variable Identifier" and tokens[index+1]["value"] == "R":
+
+            if desc == "Variable Identifier" and index + 1 < len(tokens) and tokens[index + 1]["value"] == "R":
                 index = assignment(tokens, index, symboltable, errors)
+                if index == -1 : return -1
                 continue
+
+            if value == "GIMMEH":
+                ret = gimmeh_input(tokens, index, symboltable, output_callback, input_callback)
+                if ret == -1: # abort block if error occured
+                    return oic_index + 1
+                index = ret + 1 # advance the pointer to the token after the variable returned by gimmeh
+                continue
+
+            if value == "IM IN YR":
+                index = loop(tokens, index, symboltable, errors, output_callback, input_callback)
+                if index == -1 : return -1
+                continue
+
+            # advance if no handler matched
             index += 1
 
-    return end_cond + 1
+    # return index after oic
+    return oic_index + 1
 
 def analyze(tokens, input_callback, output_callback):
     symboltable = {}
@@ -1282,8 +1373,10 @@ def analyze(tokens, input_callback, output_callback):
             i = loop(tokens, i, symboltable, errors, output_callback)
             continue
 
-        if value == "O RLY?":
-            i = conditional(tokens, i, symboltable, errors, outputs)
+        if value in ["O RLY?", "YA RLY", "NO WAI", "OIC"]:
+            i = conditional(tokens, i, symboltable, errors, output_callback, input_callback)
+            if i < 0:
+                break
             continue
             
         i += 1 
