@@ -39,11 +39,21 @@ def input_window(varname):
     button = tk.Button(dialog, text="Submit", command=submit)
     button.pack(pady=5)
 
-    dialog.wait_window()  # wait until user closes
+    dialog.wait_window()
 
-    output_text.insert(tk.END, user_value["result"] + "\n")
-    return user_value["result"]
+    # handler for none
+    if user_value["result"] is None:
+        safe_text = ""
+    else:
+        safe_text = str(user_value["result"])
 
+    
+    def insert_after_dialog():
+        output_text.insert(tk.END, safe_text + "\n")
+
+    window.after(0, insert_after_dialog)
+
+    return safe_text
 
 def output_window(text):
     def insert_text():

@@ -12,14 +12,43 @@ from lexer import tokenize
 # BASAHIN MABUTI SPECS 
 # FALLGROUP -> KAPAG WALANG BREAK
 # FUNCTION RETURN AND SCOPING NUNG VARIABLE -> KASI UNG VARIABLE PEDE SIYANG SA IT IMPLICIT VARIABLE, DALAWANG IT FROM SYMBOL TABLE
-
 def normalizetroof(val):
-    if val in ["WIN", True, 1, "Y", "WINNOOB", "WINWIN" "WINFAIL"]:
+    
+    
+    if val is True or val == 1:
         return "WIN"
-    elif val in ["FAIL", False, 0, "NOOB", "NOOB", "FAILWIN" "FAILFAIL", "FAILNOOB"]:
+    if val is False or val == 0:
         return "FAIL"
-    else:
+
+    
+    
+    if val == "WIN":
+        return "WIN"
+    if val == "FAIL":
         return "FAIL"
+    
+
+    s = str(val)
+
+    if s == "":
+        return "FAIL"
+    
+
+    if s != "WIN" and s != "FAIL":
+        return "WIN"
+    
+    if isnumbr(s) or isnumbar(s):
+        num = float(s)
+        if num == 0:
+            return "FAIL"
+        else:
+            return "WIN"
+        
+    
+    
+    
+    return "FAIL"
+
 
 # Expression Utility Function Logic
 def expression(tokens, i, symboltable, output_callback):
@@ -71,6 +100,20 @@ def expression(tokens, i, symboltable, output_callback):
     # Multiple Parameter Separator: AN
     # Variable Identifier: b
 
+
+    if value == "SMOOSH":
+        i = i + 1
+        left, i = expression(tokens, i, symboltable, output_callback)
+        result = str(left)
+
+        while i < len(tokens) and tokens[i]["value"] == "AN":
+            i = i + 1
+            right, i = expression(tokens, i, symboltable, output_callback)
+            result = result + str(right)
+
+        return result, i
+    
+
     if value in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF",
                    "BIGGR OF", "SMALLR OF" , "SMOOSH"]:
         op = value
@@ -80,29 +123,173 @@ def expression(tokens, i, symboltable, output_callback):
         # first-left operand
         left, i = expression(tokens, i, symboltable, output_callback)
 
-        # ======== Temporary Fix ===========
-        if tokens[i]["value"] == "AN":
-            i += 1
+        
+        leftstr = str(left)
+
+        digits = ["0","1","2","3","4","5","6","7","8","9"]
+
+
+        if leftstr == "WIN":
+            leftstr = "1"
+        elif leftstr == "FAIL":
+            leftstr = "0"
+
+
+        leftint = True
+        leftfloat = True
+        leftpointcount = 0
+
+        index = 0
+        while index < len(leftstr):
+            ch = leftstr[index]
+
+            if ch == ".":
+                leftpointcount = leftpointcount + 1
+                if leftpointcount > 1:
+                    leftfloat = False
+                leftint = False
+
+            elif ch == "-":
+                if index != 0:
+                    leftint = False
+                    leftfloat = False
+
+            elif ch not in digits:
+                leftint = False
+                leftfloat = False
+
+            index = index + 1
+
+        if leftfloat and leftpointcount == 1:
+            resultnum = float(leftstr)
+        elif leftint and leftpointcount == 0:
+            resultnum = int(leftstr)
         else:
-            output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing 'AN' in operation {op}")
+            output_callback("Semantic Error: Non-numeric value used in arithmetic operation (first operand).")
             return None, -1
         
-        right, i = expression(tokens, i, symboltable, output_callback)
 
-        if op == "SUM OF":
-            value = float(left) + float(right)
-        elif op == "DIFF OF":
-            value = float(left) - float(right)
-        elif op == "PRODUKT OF":
-            value = float(left) * float(right)
-        elif op == "QUOSHUNT OF":
-            value = float(left) / float(right)
-        elif op == "MOD OF":
-            value = float(left) % float(right)
-        elif op == "BIGGR OF":
-            value = max(float(left), float(right))
-        elif op == "SMALLR OF":
-            value = min(float(left), float(right))
+
+        # if tokens[i]["value"] == "AN":
+        #     i += 1
+        # else:
+        #     output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing 'AN' in operation {op}")
+        #     return None, -1
+        
+        # right, i = expression(tokens, i, symboltable, output_callback)
+
+
+
+        if i >= len(tokens) or tokens[i]["value"] != "AN":
+            output_callback("Syntax Error: Missing 'AN' between operands in arithmetic operation.")
+            return None, -1
+
+        # process AN <operand> loop
+        while i < len(tokens) and tokens[i]["value"] == "AN":
+
+            i = i + 1  # skip AN
+
+            right, i = expression(tokens, i, symboltable, output_callback)
+            rightstr = str(right)
+
+
+
+
+            if rightstr == "WIN":
+                rightstr = "1"
+            elif rightstr == "FAIL":
+                rightstr = "0"
+
+
+            rightint = True
+            rightfloat = True
+            rightpointcount = 0
+
+            index = 0
+            while index < len(rightstr):
+                ch = rightstr[index]
+
+                if ch == ".":
+                    rightpointcount = rightpointcount + 1
+                    if rightpointcount > 1:
+                        rightfloat = False
+                    rightint = False
+
+                elif ch == "-":
+                    if index != 0:
+                        rightint = False
+                        rightfloat = False
+
+                elif ch not in digits:
+                    rightint = False
+                    rightfloat = False
+
+                index = index + 1
+
+            if rightfloat and rightpointcount == 1:
+                rightnum = float(rightstr)
+            elif rightint and rightpointcount == 0:
+                rightnum = int(rightstr)
+            else:
+                output_callback("Semantic Error: Non-numeric value used in arithmetic operation (operand).")
+                return None, -1
+
+            # Perform operation on resultnum
+            if op == "SUM OF":
+                resultnum = resultnum + rightnum
+            elif op == "DIFF OF":
+                resultnum = resultnum - rightnum
+            elif op == "PRODUKT OF":
+                resultnum = resultnum * rightnum
+            elif op == "QUOSHUNT OF":
+                resultnum = resultnum / rightnum
+            elif op == "MOD OF":
+                resultnum = resultnum % rightnum
+            elif op == "BIGGR OF":
+                if rightnum > resultnum:
+                    resultnum = rightnum
+            elif op == "SMALLR OF":
+                if rightnum < resultnum:
+                    resultnum = rightnum
+
+                   
+            resultstr = str(resultnum)
+            isfloat = False
+            index = 0
+
+            
+            while index < len(resultstr):
+                if resultstr[index] == ".":
+                    isfloat = True
+                    break
+                index = index + 1
+
+            if isfloat:
+                return resultnum, i
+            else:
+                return int(resultnum), i
+
+
+
+
+
+        # if op == "SUM OF":
+        #     value = float(left) + float(right)
+        # elif op == "DIFF OF":
+        #     value = float(left) - float(right)
+        # elif op == "PRODUKT OF":
+        #     value = float(left) * float(right)
+        # elif op == "QUOSHUNT OF":
+        #     value = float(left) / float(right)
+        # elif op == "MOD OF":
+        #     value = float(left) % float(right)
+        # elif op == "BIGGR OF":
+        #     value = max(float(left), float(right))
+        # elif op == "SMALLR OF":
+        #     value = min(float(left), float(right))
+
+
+
         # ===================================
 
 
@@ -111,13 +298,7 @@ def expression(tokens, i, symboltable, output_callback):
         # left = None if op == "SMOOSH" else typecast(left)
         # print(f"After typecast L: {left}")
 
-        if op == "SMOOSH":
-            result = str(left)
-            while i < len(tokens) and tokens[i]["value"] == "AN":
-                i += 1
-                right, i = expression(tokens, i, symboltable, output_callback)
-                result += str(right)
-            return result, i
+        
 
         # =========== !!! BROKEN !!! =============
         # if op != "SMOOSH" and (i >= len(tokens) or tokens[i]["value"] != "AN"):
@@ -165,52 +346,55 @@ def expression(tokens, i, symboltable, output_callback):
         op = value
         i += 1  # move to next token
 
+
+
+        if op == "ALL OF" or op == "ANY OF":
+            if tokens[i]["value"] in ["ALL OF", "ANY OF"]:
+                output_callback("Syntax Error: Nested ALL OF/ANY OF not allowed.")
+                return None, -1
+                
         if op == "NOT":
             
-            val, i = expression(tokens, i, symboltable)
+            val, i = expression(tokens, i, symboltable, output_callback)
             val = normalizetroof(val)
-            if val in ["WIN", True, 1, "WINWIN", "WINNOOB", "WINFAIL"]:
-                result = "FAIL"
-            else:
-                result = "WIN"
-            
-            return result, i
 
+            result = "FAIL" if val == "WIN" else "WIN"
+
+            return result, i
 
         # ERRRROR
         # dapat tama na to eh kasi kinicall na nung normalizetroof
         # pero mali pa rin ung pag return
         elif op in ["BOTH OF", "EITHER OF", "WON OF"]:
     
-            left, i = expression(tokens, i, symboltable)
+            left, i = expression(tokens, i, symboltable, output_callback)
             left = normalizetroof(left)
 
             if i >= len(tokens) or tokens[i]["value"] != "AN":
                 raise Exception(f"Syntax Error: Missing 'AN' in {op}.")
 
             i += 1  # skip AN
-            right, i = expression(tokens, i, symboltable)
+
+            right, i = expression(tokens, i, symboltable, output_callback)
             right = normalizetroof(right)
 
-            leftresult = left
-            rightresult = right
+            leftval = left == "WIN"
+            rightval = right == "WIN"
 
-
-            
             if op == "BOTH OF":
-                if leftresult == "WIN" and rightresult == "WIN":
+                if leftval and rightval:
                     result = "WIN"
                 else:
                     result = "FAIL"
 
             elif op == "EITHER OF":
-                if leftresult == "WIN" or rightresult == "WIN":
+                if leftval or rightval:
                     result = "WIN"
                 else:
                     result = "FAIL"
 
-            elif op == "WON OF": # one of
-                if (leftresult == "WIN") != (rightresult == "WIN"):
+            elif op == "WON OF":
+                if leftval != rightval:
                     result = "WIN"
                 else:
                     result = "FAIL"
@@ -224,12 +408,15 @@ def expression(tokens, i, symboltable, output_callback):
             # multiple ops until mag mkay
             vals = []
             while i < len(tokens) and tokens[i]["value"] != "MKAY":
-                val, i = expression(tokens, i, symboltable)
+                val, i = expression(tokens, i, symboltable, output_callback)
                 val = normalizetroof(val)
                 vals.append(val)
                 
                 if i < len(tokens) and tokens[i]["value"] == "AN":
                     i += 1  # skip an
+
+
+
 
             if op == "ALL OF":
                 result = "WIN"
@@ -241,7 +428,7 @@ def expression(tokens, i, symboltable, output_callback):
             elif op == "ANY OF":
                 result = "FAIL"
                 for v in vals:
-                    if v in ["WIN", True, 1]:
+                    if normalizetroof(v) == "WIN":
                         result = "WIN"
                         break
 
@@ -339,14 +526,14 @@ def variabledeclaration(tokens, i, symboltable, output_callback):
         return -1
 
 
-def assignment(tokens, i, symboltable, errors):
+def assignment(tokens, i, symboltable,errors, output_callback):
 
     # current index is the variable name
 
     variablename = tokens[i]["value"]
     i += 2 # since may r na characterecker na doon, sure na meron dito, contains the value
 
-    value, i = expression(tokens, i, symboltable) #charactereck sa expression ano ang gagawing process, value lang ba o may operation
+    value, i = expression(tokens, i, symboltable, output_callback) #charactereck sa expression ano ang gagawing process, value lang ba o may operation
     try:
         # if works, append
         updatesymboltable(symboltable, variablename, value)
@@ -365,29 +552,39 @@ def visible(tokens, i, symboltable, errors, output_callback):
         return i
 
     while i < len(tokens) and tokens[i]["value"] != "\n":
+      
         tokenvalue = tokens[i]["value"]
         tokentype = tokens[i]["type"]
 
+        if tokentype == "String Delimiter":
+                
+                if i + 1 < len(tokens) and tokens[i+1]["type"] == "String Literal":
+                    result = result + tokens[i+1]["value"]
+                    i = i + 3
+                    continue
+
      
-     
-        if tokenvalue in ["+", "-", "*", "/", "%", "(", ")", ",", "="] or tokentype == "String Literal":
-            result += str(tokenvalue)
-            i += 1
-            continue
-            
+    
         try:
             value, i = expression(tokens, i, symboltable, output_callback)
 
-            # GUYS HINDI KO PA RIN ALAM PAANONG GAGAWIN DIAN SA WINFAIL WINWIN WINNOOB NA YAN SA 05 BOOL HUHUHU
-            # mali pa rin talaga sha
-            if str(value) in ["True", "WIN", "WINFAIL", "WINWIN", "WINNOOB"]:
-                value = "WIN"
-            elif str(value) in ["False", "FAIL" , "FAILNOOB" , "FAILWIN", "FAILFAIL"]:
-                value = "FAIL"
-            else:
-                value = str(value)
+            # # GUYS HINDI KO PA RIN ALAM PAANONG GAGAWIN DIAN SA WINFAIL WINWIN WINNOOB NA YAN SA 05 BOOL HUHUHU
+            # # mali pa rin talaga sha
+            # if str(value) in ["True", "WIN", "WINFAIL", "WINWIN", "WINNOOB"]:
+            #     value = "WIN"
+            # elif str(value) in ["False", "FAIL" , "FAILNOOB" , "FAILWIN", "FAILFAIL"]:
+            #     value = "FAIL"
+            # else:
+            #     value = str(value)
 
-            result += str(value)
+            s = str(value)
+
+            if s == "True":
+                s = "WIN"
+            elif s == "False":
+                s = "FAIL"
+
+            result = result + s
       
         except Exception as e:
             errors.append(f"Error in VISIBLE at token {i}: {e}")
@@ -401,24 +598,50 @@ def visible(tokens, i, symboltable, errors, output_callback):
 
 def comparelogic(op, a, b):
    
-    a = typecast(a)
-    b = typecast(b)
+    # a = typecast(a)
+    # b = typecast(b)
+
+    sa = str(a) # string a
+    sb = str(b) # string b
+
+    if (isnumbr(sa) or isnumbar(sa)) and (isnumbr(sb) or isnumbar(sb)):
+        na = float(sa)
+        nb = float(sb)
+        if op == "BOTH SAEM":
+            return na == nb
+        else:
+            return na != nb
+
+    # both yarn
+    if isyarn(a) and isyarn(b):
+        if op == "BOTH SAEM":
+            return sa == sb
+        else:
+            return sa != sb
+
+    # both troof
+    if istroof(a) and istroof(b):
+        if op == "BOTH SAEM":
+            return normalizetroof(a) == normalizetroof(b)
+        else:
+            return normalizetroof(a) != normalizetroof(b)
 
     
+    
+
     if op == "BOTH SAEM":
-        return a == b
-
+        return False
+    else:
+        return True
     
-    if op == "DIFFRINT":
-        return a != b
 
-    raise Exception(f"Unknown comparison operator: {op}")
+
 
 
 
 
 # # things to consider in loop: infinite, inv (???), function loop(???)
-def loop(tokens, i, symboltable, errors, output_callback):
+def loop(tokens, i, symboltable, errors, output_callback, input_callback=None):
 
 
     # I HAS A temp ITZ 2
@@ -674,18 +897,18 @@ def loop(tokens, i, symboltable, errors, output_callback):
             break
 
 
-        if afterAn["value"] in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF","BIGGR OF", "SMALLR OF"]:
-            comparevalueresult, nextindex = expression(tokens, i, symboltable)
-            comparevalue = comparevalueresult
-            i = nextindex
+        # if afterAn["value"] in ["SUM OF", "DIFF OF", "PRODUKT OF", "QUOSHUNT OF", "MOD OF","BIGGR OF", "SMALLR OF"]:
+        #     comparevalueresult, nextindex = expression(tokens, i, symboltable, output_callback)
+        #     comparevalue = comparevalueresult
+        #     i = nextindex
 
 
-        else:
-            errors.append(f"Error: Invalid loop compare configuration at line {afterAn['line']}.")
-            break
+        # else:
+        #     errors.append(f"Error: Invalid loop compare configuration at line {afterAn['line']}.")
+        #     break
 
         
-        condition = comparelogic(diffsaem, currentvalue, comparevalue)
+        # condition = comparelogic(diffsaem, currentvalue, comparevalue)
 
         
         # if wiletile == "TIL":
@@ -698,7 +921,23 @@ def loop(tokens, i, symboltable, errors, output_callback):
     
 
 
-        doit = condition if wiletile == "WILE" else not condition
+        # doit = condition if wiletile == "WILE" else not condition
+
+
+        condition = comparelogic(diffsaem, currentvalue, comparevalue)
+        troof = normalizetroof(condition)
+
+        if wiletile == "WILE":
+            if troof == "WIN":
+                doit = True
+            else:
+                doit = False
+        else:  # TIL
+            if troof == "FAIL":
+                doit = True
+            else:
+                doit = False
+
 
 
 
@@ -736,7 +975,7 @@ def loop(tokens, i, symboltable, errors, output_callback):
             if currenttype == "Variable Identifier":
                 if tokens[indexforstart+1]["value"] == "R":
                 # dapat meron talaga
-                    indexforstart = assignment(tokens, indexforstart,symboltable, errors )
+                    indexforstart = assignment(tokens, indexforstart,symboltable, errors,output_callback )
                     continue
             
 
@@ -750,6 +989,11 @@ def loop(tokens, i, symboltable, errors, output_callback):
                 indexforstart = visible(tokens, indexforstart, symboltable, errors, output_callback)
                 continue
 
+
+
+            if currentvalue == "GTFO":
+                # exit loop immediately
+                return insideend + 2
 
             indexforstart = indexforstart + 1
 
@@ -1203,7 +1447,7 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
 
    # evaluates condition before O RLY?. if failed, jump to oic
     try:
-        cond_val, _ = expression(tokens, expr_start, symboltable)
+        cond_val, _ = expression(tokens, expr_start, symboltable, output_callback)
     except Exception as e:
         errors.append(f"Error evaluating condition before O RLY?: {e}")
         output_callback(f"Error evaluating condition before O RLY?: {e}")
@@ -1243,6 +1487,15 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
     i += 1
     yarly_start = i
 
+
+    mebbe_positions = []
+    k = yarly_start
+    while k < len(tokens) and tokens[k]["value"] != "OIC":
+        if tokens[k]["value"] == "MEBBE":
+            mebbe_positions.append(k)
+        k += 1
+
+
     # scans starting from yarly_start to find no wai and oic
     nowai_pos = None
     nowai_block_start = None
@@ -1266,6 +1519,29 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
     if is_true: # ya rly block executes
         chosen_start = yarly_start
         chosen_end = nowai_pos if nowai_pos is not None else oic_index # ya rly block ends at no wai; oic if no wai does not exists
+
+
+    # try MEBBE blocks
+    executed_mebbe = False
+    for mpos in mebbe_positions:
+        # next token after mebbe should be xpr
+        expr_start = mpos + 1
+        mval, _ = expression(tokens, expr_start, symboltable, output_callback)
+        if normalizetroof(mval) == "WIN":
+            # execution mebbe block
+            chosen_start = expr_start
+            # find end
+            endpos = mpos + 1
+            while endpos < len(tokens) and tokens[endpos]["value"] not in ["MEBBE", "NO WAI", "OIC"]:
+                endpos += 1
+            chosen_end = endpos
+            executed_mebbe = True
+            break
+
+    if executed_mebbe:
+        pass
+
+
     else: # no wai executes if exists
         if nowai_block_start is not None: # choose no wai block if there is
             chosen_start = nowai_block_start
@@ -1293,7 +1569,7 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
                 continue
 
             if desc == "Variable Identifier" and index + 1 < len(tokens) and tokens[index + 1]["value"] == "R":
-                index = assignment(tokens, index, symboltable, errors)
+                index = assignment(tokens, index, symboltable, errors,output_callback)
                 if index == -1 : return -1
                 continue
 
@@ -1314,6 +1590,8 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
 
     # return index after oic
     return oic_index + 1
+
+
 
 def analyze(tokens, input_callback, output_callback):
     symboltable = {}
@@ -1342,6 +1620,11 @@ def analyze(tokens, input_callback, output_callback):
             if (i < 0):
                 break
             continue
+
+        # if value == "WTF?":
+        #     i = switchcase(tokens, i, symboltable, errors, output_callback)
+        #     continue
+
             
         # VARIABLES: I HAS A / ITZ literal / ITZ expression
         if value == "I HAS A":  # Variable Declaration
@@ -1352,12 +1635,28 @@ def analyze(tokens, input_callback, output_callback):
                 break
             continue
 
+
+
+        if desc == "Variable Identifier":
+            if i + 2 < len(tokens) and tokens[i+1]["value"] == "IS NOW A":
+                varname = tokens[i]["value"]
+                vartype = tokens[i+2]["value"]  # NUMBR / NUMBAR / TROOF / YARN / NOOB
+
+                oldvalue = getsymboltable(symboltable, varname)
+                newvalue = typecast(oldvalue, target=vartype, explicit=True)
+                updatesymboltable(symboltable, varname, newvalue)
+
+                i = i + 3   # skip VAR | IS NOW A | TYPE
+                continue
+
+
+
         if desc == "Variable Identifier" and i + 1 < len(tokens) and tokens[i + 1]["value"] == "R":
             # age R 21
             # kapag variable identifier current index description, and kasunod is R 
             # pass mo ung current index whicharacter contains variable identifier then sa assignment process value
 
-            i = assignment(tokens, i, symboltable, errors)
+            i = assignment(tokens, i, symboltable, errors, output_callback)
             continue
 
         if value == "VISIBLE":
@@ -1385,163 +1684,202 @@ def analyze(tokens, input_callback, output_callback):
 
 
 
-def functiondefinition (tokens, i, symboltable, output_callback):
+
+
+def functiondefinition(tokens, i, symboltable, output_callback):
     
     # HOW IZ I <function name> [YR <parameter1> [AN YR <parameter2> [AN YR <parameter3> ...]]]
     #     BTW function body
     # IF U SAY SO    
 
-
     startindex = i
-
 
     if tokens[i]["value"] != "HOW IZ I":
         output_callback(f"Syntax Error (line {tokens[i]['line']}): Expected HOW IZ I at function definition.")
         return i + 1
 
-    # ("HOW_IZ_I", r"HOW IZ I", "Function Declaration Keyword"),
-    # ("IF_U_SAY_SO", r"IF U SAY SO", "Function End Keyword"),
-    # ("GTFO", r"GTFO", "Function Return Keyword"),
-    # ("FOUND_YR", r"FOUND YR", "Return Statement Keyword"),
-    # ("I_IZ", r"I IZ", "Function Call Keyword"),
-    # ("MKAY", r"MKAY", "Logical Expression End Keyword"),
-
     i = i + 1
 
     # <function name> -> variable identifier
-
     if tokens[i]["type"] != "Variable Identifier":
         output_callback(f"Syntax Error (line {tokens[i]['line']}): Invalid function name - Not a Variable Identifier.")
         return None, -1
     
-    functionname = tokens[i]["value"] # success
+    functionname = tokens[i]["value"]
 
-    i = i + 1 # yr
-
-    # parameters na
+    i = i + 1
 
     parameters = []
 
-    
-    while i < len(tokens) and tokens[i]["value"] == "YR": # yr pa rin dito
-        # kapag yr ung andon, mag nnext ka na kasi automatic meron ka susunod (pero kapag wala lagay ka input error kasi dapat variable idenfitier siya)
-        i += 1  # variable identifier holder for the parameters na to
+    while i < len(tokens) and tokens[i]["value"] == "YR":
+        i = i + 1
+        
         if tokens[i]["type"] != "Variable Identifier":
             output_callback(f"Syntax Error (line {tokens[i]['line']}): Invalid parameter name - Not a Variable Identifier.")
-            return None, -1 # error return nothing and index -1 
+            return None, -1
         
-
-        # ilagay mo ung value dito sa list hanggang sa matapos
         parameters.append(tokens[i]["value"])
-        i += 1 # an dapat to
+        i = i + 1
 
         if tokens[i]["value"] == "AN":
-            i += 1 # kapag an add para maging yr ulit para bumalik sa loop na comparison na dapat yr ung lalabas
-
-    
-
-    # function body chuchu
-
+            i = i + 1
 
     bodystart = i
     bodyend = None
 
-    for j in range (i, len(tokens)):
+    for j in range(i, len(tokens)):
         if tokens[j]["value"] == "IF U SAY SO":
             bodyend = j
             break
-            # nahanap mo na dito kung ano ung start to end nung body function index mo
-
 
     if bodyend == None:
-        # error
         output_callback(f"Syntax Error (line {tokens[bodystart]['line']}): Missing IF U SAY SO at end of function '{functionname}'.")
         return i
-    
-    # if gumana naman
 
     bodytokens = []
-
     j = bodystart
     while j < bodyend:
         bodytokens.append(tokens[j])
-        j+=1
+        j = j + 1
 
+    functiondata = {}
+    functiondata["parameters"] = parameters
+    functiondata["body"] = bodytokens
+    functiondata["isfunction"] = True
 
-    # =============================== WALA PANG IMPLEMENTATION NG BODY
-
-
-
-    added = addsymboltable(symboltable, functionname, {"parameters": parameters, "bodytokens": bodytokens})
-
+    added = addsymboltable(symboltable, functionname, functiondata)
 
     if not added:
         output_callback(f"Semantic Error (line {tokens[i-1]['line']}): Function '{functionname}' already exists.")
 
-    return i
-    
-def functionreturn (tokens, i, symboltable, output_callback):
-    
-    i = i + 1 # skips FOUND YR 
-    
-    # <expression> returns the value of the expression <= dito na tayo
+    return bodyend + 1
 
-    value, i = expression(tokens, i , symboltable, output_callback)
+
+
+def functionreturn(tokens, i, symboltable, output_callback):
+
+    i = i + 1
+    
+    value, i = expression(tokens, i, symboltable, output_callback)
 
     return value, i
 
 
 
-def functioncall (tokens, i, symboltable, output_callback):
-    
+def functioncall(tokens, i, symboltable, output_callback):
+
     # I IZ <function name> [YR <expression1> [AN YR <expression2> AN YR <expression2>]] MKAY
 
-    if tokens[i]["value"] != "I ITZ":
+    if tokens[i]["value"] != "I IZ":
         output_callback(f"Syntax Error (line {tokens[i]['line']}): Expected I IZ.")
-        return None, i +1 
+        return None, i + 1
     
-    i = i + 1 # function name na ung susunod
+    i = i + 1
 
     if i >= len(tokens) or tokens[i]["type"] != "Variable Identifier":
         output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing function name.")
         return None, i
-    
-    functionname = tokens[i]["value"] # nastore na
-    # next
 
-    i += 1
+    functionname = tokens[i]["value"]
 
-
-    # kunin sa symboltable
+    i = i + 1
 
     function = getsymboltable(symboltable, functionname)
-    # check if existing
 
-    if not function:
-        output_callback(f"Semantic Error (line {tokens[i-1]['line']}): Function '{functionname}' not defined.")
+    if function is None:
+        output_callback("Semantic Error (line " + str(tokens[i-1]["line"]) + "): Function '" + functionname + "' not defined.")
         return None, i
-    
+
     arguments = []
 
     while i < len(tokens) and tokens[i]["value"] == "YR":
-        i += 1 # next
-
-        if tokens[i]["type"] != "Variable Identifier":
-            output_callback(f"Syntax Error (line {tokens[i]['line']}): Invalid parameter name - Not a Variable Identifier.")
-            return None, -1 # error return nothing and index -1 
-        
+        i = i + 1
 
         value, i = expression(tokens, i, symboltable, output_callback)
         arguments.append(value)
+
         if i < len(tokens) and tokens[i]["value"] == "AN":
-            i += 1
+            i = i + 1
 
-    if i < len(tokens) and tokens[i]["value"] == "MKAY":
-        i += 1
+    if i >= len(tokens) or tokens[i]["value"] != "MKAY":
+        output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing MKAY at function call.")
+        return None, i
 
-    # store all the arguments in a certain list
+    i = i + 1
 
-    return 0 # pslaceholder di na rrun
+    parameters = function["parameters"]
+    body = function["body"]
+
+    if len(arguments) != len(parameters):
+        output_callback(f"Semantic Error: Function '{functionname}' in functioncall should be {len(parameters)} in arguments.")
+        return None, i
+
+
+    # local is ung container for the local function assignemnts, esp kapag meron kang mga global variable
+    # ibig sabihin within the function mo lang maaccess ung mga ssignmentsn a yun (un ung susundin mo)
+
+    # found yr -> balik na
+    # pag found YR ->ibabalik yung value at ilalagay sa global IT
+    local = {}
+    index = 0
+
+    for p in parameters:
+        local[p] = arguments[index]
+        index = index + 1
+
+    local["IT"] = "NOOB"
+
+    j = 0
+    returned = False
+    returnvalue = "NOOB"
+
+    while j < len(body):
+
+        token = body[j]["value"]
+
+        if token == "FOUND YR":
+            ret, nextpos = functionreturn(body, j, local, output_callback)
+            returnvalue = ret
+            returned = True
+            break
 
 
 
+
+        if token == "GTFO":
+            returnvalue = "NOOB"
+            returned = True
+            break
+
+
+        if token == "VISIBLE":
+            j = visible(body, j, local, [], output_callback)
+
+            if "IT" in local:
+                local["IT"] = local["IT"]
+            else:
+                local["IT"] = "NOOB"
+
+            continue
+
+        if token == "I HAS A":
+            j = variabledeclaration(body, j, local, output_callback)
+            continue
+
+        if body[j]["type"] == "Variable Identifier":
+            if j + 1 < len(body) and body[j+1]["value"] == "R":
+
+                # capture var name BEFORE calling assignment
+                assignedvar = body[j]["value"]
+
+                j = assignment(body, j, local, [], output_callback)
+
+                # update IT manually
+                local["IT"] = local[assignedvar]
+
+                continue
+
+        j = j + 1
+
+    symboltable["IT"] = returnvalue
+    return returnvalue, i
