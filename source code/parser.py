@@ -1387,16 +1387,68 @@ def functiondefinition (tokens, i, symboltable, output_callback):
 
     return i
     
-def functionreturn (tokens, i, symboltable, functionstable, errors, output_callback):
+def functionreturn (tokens, i, symboltable, output_callback):
     
     i = i + 1 # skips FOUND YR 
     
     # <expression> returns the value of the expression <= dito na tayo
 
-    value, i = expression(tokens, i , symboltable, errors, output_callback)
+    value, i = expression(tokens, i , symboltable, output_callback)
 
     return value, i
 
+
+
+def functioncall (tokens, i, symboltable, output_callback):
+    
+    # I IZ <function name> [YR <expression1> [AN YR <expression2> AN YR <expression2>]] MKAY
+
+    if tokens[i]["value"] != "I ITZ":
+        output_callback(f"Syntax Error (line {tokens[i]['line']}): Expected I IZ.")
+        return None, i +1 
+    
+    i = i + 1 # function name na ung susunod
+
+    if i >= len(tokens) or tokens[i]["type"] != "Variable Identifier":
+        output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing function name.")
+        return None, i
+    
+    functionname = tokens[i]["value"] # nastore na
+    # next
+
+    i += 1
+
+
+    # kunin sa symboltable
+
+    function = getsymboltable(symboltable, functionname)
+    # check if existing
+
+    if not function:
+        output_callback(f"Semantic Error (line {tokens[i-1]['line']}): Function '{functionname}' not defined.")
+        return None, i
+    
+    arguments = []
+
+    while i < len(tokens) and tokens[i]["value"] == "YR":
+        i += 1 # next
+
+        if tokens[i]["type"] != "Variable Identifier":
+            output_callback(f"Syntax Error (line {tokens[i]['line']}): Invalid parameter name - Not a Variable Identifier.")
+            return None, -1 # error return nothing and index -1 
+        
+
+        value, i = expression(tokens, i, symboltable, output_callback)
+        arguments.append(value)
+        if i < len(tokens) and tokens[i]["value"] == "AN":
+            i += 1
+
+    if i < len(tokens) and tokens[i]["value"] == "MKAY":
+        i += 1
+
+    # store all the arguments in a certain list
+
+    return 0 # pslaceholder di na rrun
 
 
 
