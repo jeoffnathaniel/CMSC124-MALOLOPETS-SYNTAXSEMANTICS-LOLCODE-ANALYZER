@@ -1,6 +1,7 @@
 # ===================================================================== PARSER
 
 from symboltable import addsymboltable, updatesymboltable, getsymboltable
+from lexer import tokenize
 # KULANG 
 # FUNCTION BOTH SAEM DIFFRNT
 # FUNCTION HIWALAY BOOLEAN
@@ -157,7 +158,8 @@ def expression(tokens, i, symboltable, output_callback):
         return value, i
 
 
-    # Boolean operators
+    # \
+    #  operators
     # super mali ng outputs nakakainis :((((( HAY CMSC 124
     if value in ["BOTH OF", "EITHER OF", "WON OF", "NOT", "ALL OF", "ANY OF"]:
         op = value
@@ -1287,3 +1289,114 @@ def analyze(tokens, input_callback, output_callback):
         i += 1 
     
     return symboltable
+
+
+
+def functiondefinition (tokens, i, symboltable, output_callback):
+    
+    # HOW IZ I <function name> [YR <parameter1> [AN YR <parameter2> [AN YR <parameter3> ...]]]
+    #     BTW function body
+    # IF U SAY SO    
+
+
+    startindex = i
+
+
+    if tokens[i]["value"] != "HOW IZ I":
+        output_callback(f"Syntax Error (line {tokens[i]['line']}): Expected HOW IZ I at function definition.")
+        return i + 1
+
+    # ("HOW_IZ_I", r"HOW IZ I", "Function Declaration Keyword"),
+    # ("IF_U_SAY_SO", r"IF U SAY SO", "Function End Keyword"),
+    # ("GTFO", r"GTFO", "Function Return Keyword"),
+    # ("FOUND_YR", r"FOUND YR", "Return Statement Keyword"),
+    # ("I_IZ", r"I IZ", "Function Call Keyword"),
+    # ("MKAY", r"MKAY", "Logical Expression End Keyword"),
+
+    i = i + 1
+
+    # <function name> -> variable identifier
+
+    if tokens[i]["type"] != "Variable Identifier":
+        output_callback(f"Syntax Error (line {tokens[i]['line']}): Invalid function name - Not a Variable Identifier.")
+        return None, -1
+    
+    functionname = tokens[i]["value"] # success
+
+    i = i + 1 # yr
+
+    # parameters na
+
+    parameters = []
+
+    
+    while i < len(tokens) and tokens[i]["value"] == "YR": # yr pa rin dito
+        # kapag yr ung andon, mag nnext ka na kasi automatic meron ka susunod (pero kapag wala lagay ka input error kasi dapat variable idenfitier siya)
+        i += 1  # variable identifier holder for the parameters na to
+        if tokens[i]["type"] != "Variable Identifier":
+            output_callback(f"Syntax Error (line {tokens[i]['line']}): Invalid parameter name - Not a Variable Identifier.")
+            return None, -1 # error return nothing and index -1 
+        
+
+        # ilagay mo ung value dito sa list hanggang sa matapos
+        parameters.append(tokens[i]["value"])
+        i += 1 # an dapat to
+
+        if tokens[i]["value"] == "AN":
+            i += 1 # kapag an add para maging yr ulit para bumalik sa loop na comparison na dapat yr ung lalabas
+
+    
+
+    # function body chuchu
+
+
+    bodystart = i
+    bodyend = None
+
+    for j in range (i, len(tokens)):
+        if tokens[j]["value"] == "IF U SAY SO":
+            bodyend = j
+            break
+            # nahanap mo na dito kung ano ung start to end nung body function index mo
+
+
+    if bodyend == None:
+        # error
+        output_callback(f"Syntax Error (line {tokens[bodystart]['line']}): Missing IF U SAY SO at end of function '{functionname}'.")
+        return i
+    
+    # if gumana naman
+
+    bodytokens = []
+
+    j = bodystart
+    while j < bodyend:
+        bodytokens.append(tokens[j])
+        j+=1
+
+
+    # =============================== WALA PANG IMPLEMENTATION NG BODY
+
+
+
+    added = addsymboltable(symboltable, functionname, {"parameters": parameters, "bodytokens": bodytokens})
+
+
+    if not added:
+        output_callback(f"Semantic Error (line {tokens[i-1]['line']}): Function '{functionname}' already exists.")
+
+    return i
+    
+def functionreturn (tokens, i, symboltable, functionstable, errors, output_callback):
+    
+    i = i + 1 # skips FOUND YR 
+    
+    # <expression> returns the value of the expression <= dito na tayo
+
+    value, i = expression(tokens, i , symboltable, errors, output_callback)
+
+    return value, i
+
+
+
+
