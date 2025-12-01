@@ -17,6 +17,7 @@ CMSC124-MALOLOPETS-SYNTAXSEMANTICS-LOLCODE-ANALYZER
 │   └── testcases/
 └── __pycache__/
 
+
 ## How to run (in terminal):
 
 cd Downloads/124proj/CMSC124-MALOLOPETS-SYNTAXSEMANTICS-LOLCODE-ANALYZER
