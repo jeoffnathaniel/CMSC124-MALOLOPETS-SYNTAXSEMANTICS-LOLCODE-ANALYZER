@@ -14,7 +14,8 @@ from lexer import tokenize
 # FUNCTION RETURN AND SCOPING NUNG VARIABLE -> KASI UNG VARIABLE PEDE SIYANG SA IT IMPLICIT VARIABLE, DALAWANG IT FROM SYMBOL TABLE
 def normalizetroof(val):
     
-    
+
+
     if val is True or val == 1:
         return "WIN"
     if val is False or val == 0:
@@ -604,6 +605,13 @@ def visible(tokens, i, symboltable, output_callback):
 
             s = str(value)
 
+            if s.startswith("WIN"):
+                s = "WIN"
+            elif s.startswith("FAIL"):
+                s = "FAIL"
+
+
+
             if s == "True":
                 s = "WIN"
             elif s == "False":
@@ -967,7 +975,7 @@ def loop(tokens, i, symboltable, errors, output_callback, input_callback=None):
     # <function_def>
 
             if currentvalue == "VISIBLE":
-                indexforstart = visible(tokens, indexforstart, symboltable, errors, output_callback)
+                indexforstart = visible(tokens, indexforstart, symboltable, output_callback)
                 continue
 
 
@@ -1536,7 +1544,7 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
 
             # calls necessary functions depending on what token is found
             if value == "VISIBLE":
-                index = visible(tokens, index, symboltable, errors, output_callback)
+                index = visible(tokens, index, symboltable, output_callback)
                 if index == -1 : return -1
                 continue
 
@@ -1829,7 +1837,7 @@ def functioncall(tokens, i, symboltable, output_callback):
 
 
         if token == "VISIBLE":
-            j = visible(body, j, local, [], output_callback)
+            j = visible(body, j, local, output_callback)
 
             if "IT" in local:
                 local["IT"] = local["IT"]
