@@ -1599,6 +1599,204 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
     # return index after oic
     return oic_index + 1
 
+def switch_case(tokens, i, symboltable, errors, output_callback, input_callback):
+
+    def oic_index_helper(start_index): # helper for finding oic position
+        for k in range(start_index, len(tokens)):
+            if tokens[k]["value"] == "OIC":
+                return k
+        return None
+    
+    if tokens[i]["value"] in ["OMG", "OMGWTF", "OIC"]:
+        errors.append(f"Syntax Error: '{tokens[i]['value']}' without matching 'WTF?' at line {tokens[i]['line']}.")
+        output_callback(f"Syntax Error: '{tokens[i]['value']}' without matching 'WTF?' at line {tokens[i]['line']}.")
+        oic_index = oic_index_helper(i + 1)
+        if oic_index is not None: 
+            return oic_index + 1
+        else:
+            return -1
+        
+
+    # expect WTF?
+    if i >= len(tokens) or tokens[i]["value"] != "WTF?":
+        errors.append(f"Syntax Error: Expected 'WTF?' at line {tokens[i]['line'] if i < len(tokens) else 'EOF'}.")
+        output_callback(f"Syntax Error: Expected 'WTF?' at line {tokens[i]['line'] if i < len(tokens) else 'EOF'}.")
+        oic_index = oic_index_helper(i + 1)
+        if oic_index is not None: 
+            return oic_index + 1
+        else:
+            return -1
+
+    # find selector expression start 
+    expr_end = i - 1
+    stmt_boundaries = {"VISIBLE","I HAS A","GIMMEH","IM IN YR","O RLY?","WTF?","KTHXBYE","HAI","BUHBYE"}
+    j = expr_end
+    while j >= 0 and tokens[j]["value"] not in stmt_boundaries:
+        j -= 1
+    selector_start = j + 1
+
+    # evaluate selector once
+    try:
+        selector_val, _ = expression(tokens, selector_start, symboltable, output_callback)
+    except Exception as e:
+        errors.append(f"Error evaluating selector before WTF?: {e}")
+        output_callback(f"Error evaluating selector before WTF?: {e}")
+        oic_index = oic_index_helper(i + 1)
+        if oic_index is not None: 
+            return oic_index + 1
+        else:
+            return -1
+
+    
+    cases = []            
+    default_block = None  
+    depth = 0
+    k = i + 1
+    current_case_exprs = None
+    current_block_start = None
+
+    while k < len(tokens):
+        v = tokens[k]["value"]
+
+        if v == "WTF?":
+            depth += 1
+            k += 1
+            continue
+
+        if depth == 0 and v == "OMG":
+            # close previous case if any
+            if current_case_exprs is not None:
+                cases.append((current_case_exprs, current_block_start, k))
+            # parse one or more case expressions after OMG 
+            expr_starts = []
+            k += 1
+            while k < len(tokens):
+                # record start of this case expression
+                expr_starts.append(k)
+                try:
+                    _, next_i = expression(tokens, k, symboltable, output_callback)
+                except Exception:
+                    # skip to next token and continue scanning when error
+                    next_i = k + 1
+                k = next_i
+                # if next token is AN, continue to next case value
+                if k < len(tokens) and tokens[k]["value"] == "AN":
+                    k += 1
+                    continue
+                break
+            # block starts at current k
+            current_case_exprs = expr_starts
+            current_block_start = k
+            continue
+
+        if depth == 0 and v == "OMGWTF":
+            # close previous case if any
+            if current_case_exprs is not None:
+                cases.append((current_case_exprs, current_block_start, k))
+                current_case_exprs = None
+                current_block_start = None
+            # default block starts after OMGWTF
+            default_block = (k + 1, None)
+            k += 1
+            continue
+
+        if v == "OIC":
+            if depth == 0:
+                oic_index = k
+                # close any open case or default
+                if current_case_exprs is not None:
+                    cases.append((current_case_exprs, current_block_start, oic_index))
+                if default_block is not None:
+                    default_block = (default_block[0], oic_index)
+                break
+            else:
+                depth -= 1
+                k += 1
+                continue
+
+        k += 1
+
+    oic_index = oic_index_helper(i + 1)
+    if oic_index is None:
+            errors.append("Syntax Error: Missing OIC at end of switch.")
+            output_callback("Syntax Error: Missing OIC at end of switch.")
+            return -1
+
+    # evaluate cases in order
+    matched = False
+    chosen_start = None
+    chosen_end = None
+
+    for expr_starts, block_start, block_end in cases:
+        for expr_i in expr_starts:
+            try:
+                case_val, _ = expression(tokens, expr_i, symboltable, output_callback)
+            except Exception:
+                case_val = None
+            try:
+                if comparelogic("BOTH SAEM", selector_val, case_val):
+                    matched = True
+                    chosen_start = block_start
+                    chosen_end = block_end if block_end is not None else oic_index
+                    break
+            except Exception:
+                # fallback to string compare
+                if str(selector_val).strip() == str(case_val).strip():
+                    matched = True
+                    chosen_start = block_start
+                    chosen_end = block_end if block_end is not None else oic_index
+                    break
+        if matched:
+            break
+
+    # if no match, use default if present
+    if not matched and default_block is not None:
+        chosen_start = default_block[0]
+        chosen_end = default_block[1] if default_block[1] is not None else oic_index
+
+      # executes the chosen block
+    if chosen_start is not None:
+        index = chosen_start
+        while index < chosen_end: # loops over chosen block until finished
+            value = tokens[index]["value"]
+            desc = tokens[index]["type"]
+
+            # calls necessary functions depending on what token is found
+            if value == "VISIBLE":
+                index = visible(tokens, index, symboltable, errors, output_callback)
+                if index == -1 : return -1
+                continue
+
+            if value == "I HAS A":
+                index = variabledeclaration(tokens, index, symboltable, errors)
+                if index == -1 : return -1
+                continue
+
+            if desc == "Variable Identifier" and index + 1 < len(tokens) and tokens[index + 1]["value"] == "R":
+                index = assignment(tokens, index, symboltable, errors,output_callback)
+                if index == -1 : return -1
+                continue
+
+            if value == "GIMMEH":
+                ret = gimmeh_input(tokens, index, symboltable, output_callback, input_callback)
+                if ret == -1: # abort block if error occured
+                    return oic_index + 1
+                index = ret + 1 # advance the pointer to the token after the variable returned by gimmeh
+                continue
+
+            if value == "IM IN YR":
+                index = loop(tokens, index, symboltable, errors, output_callback, input_callback)
+                if index == -1 : return -1
+                continue
+
+            if value == "O RLY?":
+                index = conditional(tokens, index, symboltable, errors, output_callback, input_callback)
+                if index == -1 : return -1
+                continue
+            
+            index += 1
+
+    return oic_index + 1
 
 
 def analyze(tokens, input_callback, output_callback):
@@ -1693,7 +1891,11 @@ def analyze(tokens, input_callback, output_callback):
             if i < 0:
                 break
             continue
-            
+        if value == "WTF?":
+            i = switch_case(tokens, i, symboltable, errors, output_callback, input_callback)
+            if i < 0:
+                break
+            continue
         i += 1 
     
     return symboltable
