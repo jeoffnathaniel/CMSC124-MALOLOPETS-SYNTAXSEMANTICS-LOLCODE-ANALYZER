@@ -476,12 +476,20 @@ def expression(tokens, i, symboltable, output_callback):
         right, i = expression(tokens, i, symboltable, output_callback)
        
         # Apply Operator
+        # if op == "BOTH SAEM":
+        #     return (left == right), i
+        
+        # if op == "DIFFRINT":
+        #     return (left != right), i
+
+
         if op == "BOTH SAEM":
-            return (left == right), i
-        
+            return "WIN" if left == right else "FAIL", i
+
         if op == "DIFFRINT":
-            return (left != right), i
-        
+            return "WIN" if left != right else "FAIL", i
+
+                
         # ======== !!! IMPORTANT !!! ==========
         # There is no automatic typecasting in comparison operator, (numbr stays numbr)
         try:
@@ -1433,6 +1441,8 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
    # evaluates condition before O RLY?. if failed, jump to oic
     try:
         cond_val, _ = expression(tokens, expr_start, symboltable, output_callback)
+
+
     except Exception as e:
         errors.append(f"Error evaluating condition before O RLY?: {e}")
         output_callback(f"Error evaluating condition before O RLY?: {e}")
@@ -1475,9 +1485,22 @@ def conditional(tokens, i, symboltable, errors, output_callback, input_callback)
 
     mebbe_positions = []
     k = yarly_start
+    
+    
+    k = yarly_start
+    skip_mode = False
+
     while k < len(tokens) and tokens[k]["value"] != "OIC":
-        if tokens[k]["value"] == "MEBBE":
+        
+        if tokens[k]["value"] == "OBTW":
+            skip_mode = True
+
+        elif tokens[k]["value"] == "TLDR":
+            skip_mode = False
+
+        elif not skip_mode and tokens[k]["value"] == "MEBBE":
             mebbe_positions.append(k)
+
         k += 1
 
 
@@ -1605,6 +1628,15 @@ def analyze(tokens, input_callback, output_callback):
             if (i < 0):
                 break
             continue
+
+        if value == "OBTW":
+            # skip until  makaencounter TLDR
+            i += 1
+            while i < len(tokens) and tokens[i]["value"] != "TLDR":
+                i += 1
+            i += 1  # skip TLDR
+            continue
+
 
         # if value == "WTF?":
         #     i = switchcase(tokens, i, symboltable, errors, output_callback)
