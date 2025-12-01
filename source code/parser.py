@@ -456,7 +456,53 @@ def expression(tokens, i, symboltable, output_callback):
             return None, -1
         
         return val, i
-    
+
+    # Comparison Operator Logic 
+    elif value in ["BOTH SAEM", "DIFFRINT", "BIGGR OF", "SMALLR OF"]:
+        op = value
+        i += 1
+        
+        # Left Operand
+        left, i = expression(tokens, i, symboltable, output_callback)
+
+        # Require AN between operands
+        if tokens[i]["value"] != "AN":
+            output_callback(f"Syntax Erorr (line {tokens[i]['line']}): Missing 'AN' in {op}.")
+            return None, -1
+        i += 1
+
+        # Right Operand
+        right, i = expression(tokens, i, symboltable, output_callback)
+       
+        # Apply Operator
+        if op == "BOTH SAEM":
+            return (left == right), i
+        
+        if op == "DIFFRINT":
+            return (left != right), i
+        
+        # ======== !!! IMPORTANT !!! ==========
+        # There is no automatic typecasting in comparison operator, (numbr stays numbr)
+        try:
+            left_num = left if isnumbr(left) or isnumbar(left) else None
+            right_num = right if isnumbr(right) or isnumbar(right) else None
+        except:
+            left_num, right_num = None, None
+        
+        # BIGGR OF 
+        if op == "BIGGR OF":
+            if left_num is None or right_num is None:
+                output_callback(f"Semantic Error (line {tokens[i]['line']}): BIGGR OF requires numeric operands.")
+                return None, -1
+            return max(left_num, right_num), i
+
+        # SMALLR OF
+        if op == "SMALLR OF":
+            if left_num is None or right_num is None:
+                output_callback(f"Semantic Error (line {tokens[i]['line']}): SMALLR OF requires numeric operands.")
+                return None, -1
+            return min(left_num, right_num), i
+        
 
     else:
         raise Exception(f"Unsupported expression starting with {value} at index {i}")
@@ -542,40 +588,19 @@ def assignment(tokens, i, symboltable,errors, output_callback):
         errors.append(str(e))
     return i
 
-
-def visible(tokens, i, symboltable, errors, output_callback):
+# (DONE) VISIBLE Function
+def visible(tokens, i, symboltable, output_callback):
     i += 1  # skip the VISIBLE token
     result = ""
 
+    # Check if there is an expression after keyword
     if i >= len(tokens) or tokens[i]["value"] in ["\n", "KTHXBYE"]:
-        errors.append("Syntax Error: Missing expression after VISIBLE.")
-        return i
+        output_callback(f"Syntax Error (line {tokens[i]['line']}): Missing exp after VISIBLE.")
+        return -1
 
     while i < len(tokens) and tokens[i]["value"] != "\n":
-      
-        tokenvalue = tokens[i]["value"]
-        tokentype = tokens[i]["type"]
-
-        if tokentype == "String Delimiter":
-                
-                if i + 1 < len(tokens) and tokens[i+1]["type"] == "String Literal":
-                    result = result + tokens[i+1]["value"]
-                    i = i + 3
-                    continue
-
-     
-    
         try:
             value, i = expression(tokens, i, symboltable, output_callback)
-
-            # # GUYS HINDI KO PA RIN ALAM PAANONG GAGAWIN DIAN SA WINFAIL WINWIN WINNOOB NA YAN SA 05 BOOL HUHUHU
-            # # mali pa rin talaga sha
-            # if str(value) in ["True", "WIN", "WINFAIL", "WINWIN", "WINNOOB"]:
-            #     value = "WIN"
-            # elif str(value) in ["False", "FAIL" , "FAILNOOB" , "FAILWIN", "FAILFAIL"]:
-            #     value = "FAIL"
-            # else:
-            #     value = str(value)
 
             s = str(value)
 
@@ -587,55 +612,11 @@ def visible(tokens, i, symboltable, errors, output_callback):
             result = result + s
       
         except Exception as e:
-            errors.append(f"Error in VISIBLE at token {i}: {e}")
             break
 
     output_callback(result)
 
     return i
-
-
-
-def comparelogic(op, a, b):
-   
-    # a = typecast(a)
-    # b = typecast(b)
-
-    sa = str(a) # string a
-    sb = str(b) # string b
-
-    if (isnumbr(sa) or isnumbar(sa)) and (isnumbr(sb) or isnumbar(sb)):
-        na = float(sa)
-        nb = float(sb)
-        if op == "BOTH SAEM":
-            return na == nb
-        else:
-            return na != nb
-
-    # both yarn
-    if isyarn(a) and isyarn(b):
-        if op == "BOTH SAEM":
-            return sa == sb
-        else:
-            return sa != sb
-
-    # both troof
-    if istroof(a) and istroof(b):
-        if op == "BOTH SAEM":
-            return normalizetroof(a) == normalizetroof(b)
-        else:
-            return normalizetroof(a) != normalizetroof(b)
-
-    
-    
-
-    if op == "BOTH SAEM":
-        return False
-    else:
-        return True
-    
-
-
 
 
 
@@ -1081,8 +1062,6 @@ def gimmeh_input(tokens, i, symboltable, output_callback, input_callback):
 
 
 
-
-
 def isnoob(val):
     s = str(val)
 
@@ -1092,6 +1071,7 @@ def isnoob(val):
         return True
     else:
         return False
+
 def istroof(val):
     s = str(val)
     # print ("s: " + s)
@@ -1165,7 +1145,6 @@ def isnumbr(val):
     else:
         return False
 
-
 def isyarn(val):
 
 
@@ -1194,9 +1173,6 @@ def isyarn(val):
     
 
     return False
-
-
-
 
 def typecast(value, target = None, explicit = False):
     
@@ -1394,6 +1370,7 @@ def typecast(value, target = None, explicit = False):
 
 
     raise Exception("Invalid typecast use")
+
 
 # O RLY and NO WAI (no MEBBE) ( partially working)
 def conditional(tokens, i, symboltable, errors, output_callback, input_callback):
@@ -1658,11 +1635,10 @@ def analyze(tokens, input_callback, output_callback):
 
             i = assignment(tokens, i, symboltable, errors, output_callback)
             continue
-
+        
+        # USER OUTPUT: VISIBLE 
         if value == "VISIBLE":
-            # VISIBLE c
-            # if visibile ang current index token mo, proceed with the visibile
-            i = visible(tokens, i, symboltable, errors, output_callback)
+            i = visible(tokens, i, symboltable, output_callback)
 
             if (i < 0):
                 break
