@@ -1388,6 +1388,27 @@ def typecast(value, target = None, explicit = False):
     raise Exception("Invalid typecast use")
 
 
+
+
+def comparelogic(op, a, b):
+   
+    a = typecast(a)
+    b = typecast(b)
+
+    
+    if op == "BOTH SAEM":
+        return a == b
+
+    
+    if op == "DIFFRINT":
+        return a != b
+
+    raise Exception(f"Unknown comparison operator: {op}")
+
+
+
+
+
 # O RLY and NO WAI (no MEBBE) ( partially working)
 def conditional(tokens, i, symboltable, errors, output_callback, input_callback):
 
