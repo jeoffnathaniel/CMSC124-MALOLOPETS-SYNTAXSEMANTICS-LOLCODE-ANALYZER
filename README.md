@@ -28,8 +28,8 @@ CMSC124-MALOLOPETS-SYNTAXSEMANTICS-LOLCODE-ANALYZER
 └── __pycache__/
 
 
-## How to run (in terminal):
+# How to run (in terminal):
 
-cd Downloads/124proj/CMSC124-MALOLOPETS-SYNTAXSEMANTICS-LOLCODE-ANALYZER
-cd "source code"
-python3 main.py
+## cd Downloads/124proj/CMSC124-MALOLOPETS-SYNTAXSEMANTICS-LOLCODE-ANALYZER
+## cd "source code"
+## python3 main.py
