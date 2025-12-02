@@ -12,7 +12,7 @@ Cua, Marc Peregrine Andre
 ### Conde - Regular Expressions, Regular Grammars, User Output, Variables, Assignment, Arithmetic, Comparison, Boolean, Typecasting, Loops 
 ### Cua - Regular Expressions, Regular Grammars, If-Else, Boolean, Switch-Case, Debug, 
 
-This project is a syntax and semantics analyzer for the LOLCODE programming language, created as part of the CMSC 124 (Design and Implementation of Programming Languages) requirements. It processes LOLCODE programs by performing lexical analysis, parsing, and semantic checks.
+### This project is a syntax and semantics analyzer for the LOLCODE programming language, created as part of the CMSC 124 (Design and Implementation of Programming Languages) requirements. It processes LOLCODE programs by performing lexical analysis, parsing, and semantic checks.
 
 ## Project Structure
 
