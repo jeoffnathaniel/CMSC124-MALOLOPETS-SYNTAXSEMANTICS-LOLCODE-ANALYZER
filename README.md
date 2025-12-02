@@ -3,9 +3,7 @@
 ## LOLCODE Syntax & Semantics Analyzer — CMSC 124 Project
 
 ## Members of the Group:
-Bernados, Christian Hugz
-Conde, Jeoff Nathaniel
-Cua, Marc Peregrine Andre
+Christian Hugz Bernados, Jeoff Nathaniel Conde, Marc Peregrine Andre Cua
 
 ## Siugnificant Contributions:
 ### Bernados - Regular Expressions, Regular Grammars, User Input, Comparison, Boolean, GUI using Tkinter, Debug, Bonus: Special Characters in Strings 
