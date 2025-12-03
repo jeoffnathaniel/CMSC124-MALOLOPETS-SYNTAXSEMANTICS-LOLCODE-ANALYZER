@@ -833,7 +833,7 @@ def loop(tokens, i, symboltable, errors, output_callback, input_callback=None):
 
     
             if currentvalue == "I HAS A":
-                indexforstart = variabledeclaration(tokens,indexforstart, symboltable, errors)
+                indexforstart = variabledeclaration(tokens, indexforstart, symboltable, output_callback)
                 continue
 
 
@@ -856,11 +856,24 @@ def loop(tokens, i, symboltable, errors, output_callback, input_callback=None):
     # <switcharacter_case> | <loop> |  |
     # <function_def>
 
+            # if currentvalue == "VISIBLE":
+            #     indexforstart = visible(tokens, indexforstart, symboltable, output_callback)
+            #     continue
+
+            # if currentvalue == "GTFO":
+            #     # exit loop immediately
+            #     return insideend + 2
+
+            # indexforstart = indexforstart + 1
+
             if currentvalue == "VISIBLE":
                 indexforstart = visible(tokens, indexforstart, symboltable, output_callback)
                 continue
 
-
+            # additional checker for another loop
+            if currentvalue == "IM IN YR":
+                indexforstart = loop(tokens, indexforstart, symboltable, errors, output_callback, input_callback)
+                continue
 
             if currentvalue == "GTFO":
                 # exit loop immediately
@@ -919,6 +932,7 @@ def loop(tokens, i, symboltable, errors, output_callback, input_callback=None):
     i = insideend + 1 + 1
 
     return i
+
 
 # (DONE) User Input Function: GIMMEH 
 def gimmeh_input(tokens, i, symboltable, output_callback, input_callback):
