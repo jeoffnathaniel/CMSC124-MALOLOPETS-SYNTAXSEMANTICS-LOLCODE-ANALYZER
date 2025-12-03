@@ -70,10 +70,12 @@ def expression(tokens, i, symboltable, output_callback):
 
     # If referencing to another variable
     if desc == "Variable Identifier":
+        print(currenttoken)
         # I HAS A x ITZ var
         value = getsymboltable(symboltable, currenttoken["value"])
 
         if value is None:
+            print("Hi this is from expression")
             output_callback(f"Semantic Error (line {tokens[i]['line']}): {currenttoken['value']} is not declared.")
             return value, -1
         
@@ -86,7 +88,7 @@ def expression(tokens, i, symboltable, output_callback):
 
         stop_keywords = {
             "I HAS A", "GIMMEH", "VISIBLE", "IM IN YR", "O RLY?", "YA RLY",
-            "NO WAI", "OIC", "WTF?", "KTHXBYE", "HOW IZ I", "IF U SAY SO"
+            "NO WAI", "OIC", "WTF?", "KTHXBYE", "HOW IZ I", "IM OUTTA YR"
         }
         
         # SMOOSH is infinite arity (SMOOSH <> AN <> AN ...)
@@ -483,6 +485,7 @@ def variabledeclaration(tokens, i, symboltable, output_callback):
     if valid:
         return i
     else:
+        print("Hi I am from declaration")
         output_callback(f"Semantic Error (line {tokens[i]['line']}): {variable_name} is already declared.")
         return -1
 
@@ -509,7 +512,7 @@ def visible(tokens, i, symboltable, output_callback):
 
     stop_keywords = {
         "GIMMEH", "VISIBLE", "IM IN YR", "O RLY?", "YA RLY",
-        "NO WAI", "OIC", "WTF?", "KTHXBYE", "HOW IZ I", "IM OUTTA YR"
+        "NO WAI", "OIC", "WTF?", "KTHXBYE", "HOW IZ I", "IM OUTTA YR", "GTFO"
     }
 
     # Check if there is an expression after keyword
@@ -1500,7 +1503,6 @@ def switch_case(tokens, i, symboltable, errors, output_callback, input_callback)
         return None
     
     if tokens[i]["value"] in ["OMG", "OMGWTF", "OIC"]:
-        errors.append(f"Syntax Error: '{tokens[i]['value']}' without matching 'WTF?' at line {tokens[i]['line']}.")
         output_callback(f"Syntax Error: '{tokens[i]['value']}' without matching 'WTF?' at line {tokens[i]['line']}.")
         oic_index = oic_index_helper(i + 1)
         if oic_index is not None: 
@@ -1511,7 +1513,6 @@ def switch_case(tokens, i, symboltable, errors, output_callback, input_callback)
 
     # expect WTF?
     if i >= len(tokens) or tokens[i]["value"] != "WTF?":
-        errors.append(f"Syntax Error: Expected 'WTF?' at line {tokens[i]['line'] if i < len(tokens) else 'EOF'}.")
         output_callback(f"Syntax Error: Expected 'WTF?' at line {tokens[i]['line'] if i < len(tokens) else 'EOF'}.")
         oic_index = oic_index_helper(i + 1)
         if oic_index is not None: 
@@ -1531,7 +1532,6 @@ def switch_case(tokens, i, symboltable, errors, output_callback, input_callback)
     try:
         selector_val, _ = expression(tokens, selector_start, symboltable, output_callback)
     except Exception as e:
-        errors.append(f"Error evaluating selector before WTF?: {e}")
         output_callback(f"Error evaluating selector before WTF?: {e}")
         oic_index = oic_index_helper(i + 1)
         if oic_index is not None: 
