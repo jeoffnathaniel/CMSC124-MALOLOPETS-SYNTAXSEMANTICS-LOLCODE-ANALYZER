@@ -1,0 +1,18 @@
+HAI
+WAZZUP
+    I HAS A outer ITZ 1
+    I HAS A inner
+    I HAS A result
+BUHBYE
+
+IM IN YR OUTERLOOP UPPIN YR outer TIL BOTH SAEM outer AN 4
+    VISIBLE "OUTER = " AN outer
+
+    inner R 1
+    IM IN YR INNERLOOP UPPIN YR inner TIL BOTH SAEM inner AN 4
+        result R SUM OF outer AN inner
+        VISIBLE "  inner = " AN inner AN "  sum = " AN result
+    IM OUTTA YR INNERLOOP
+IM OUTTA YR OUTERLOOP
+
+KTHXBYE

@@ -8,8 +8,9 @@ tokens = [
     ("COMMENTMULTIPLE", r"OBTW", None),
     ("COMMENTEND", r"TLDR", None),
 
-    ("NUMBR", r"-?[0-9]+", "Integer Literal"),
     ("NUMBAR", r"-?[0-9]+\.[0-9]+", "Float Literal"),
+    ("NUMBR", r"-?[0-9]+", "Integer Literal"),
+    
     ("TROOF_TRUE", r"WIN", "Boolean Value (True)"),
     ("TROOF_FALSE", r"FAIL", "Boolean Value (False)"),
     ("TYPE_LITERAL", r"(NUMBR|NUMBAR|YARN|TROOF|NOOB)", "Type Literal"),
